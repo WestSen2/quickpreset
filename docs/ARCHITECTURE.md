@@ -16,21 +16,23 @@ Owns workspace state, accessible controls, transitions, dialogs, drag and drop, 
 
 ### Preset schema and I/O
 
-A preset stores a schema version, category, favorite state, adjustment recipe, and optional 3D LUT. It does not contain the source photo. Versioning allows future migrations when controls or ranges change.
+A preset stores a schema version, category, favorite state, adjustment recipe, optional five-point RGB tone curve, and optional 3D LUT. It does not contain the source photo. Versioning allows future migrations when controls or ranges change.
 
-The I/O layer supports QuickPreset JSON, offline `QP1.` share codes, basic Adobe XMP mapping, and 3D CUBE files. XMP import reports advanced controls that it does not apply. CUBE data is sampled with trilinear interpolation.
+The I/O layer supports QuickPreset JSON, offline `QP1.` share codes, basic Adobe XMP mapping, and 3D CUBE files. XMP import reports advanced controls that it does not apply. CUBE data is sampled with trilinear interpolation. Custom tone curves survive preset reuse, synchronization, import/export, and application restart.
 
 ### Preview renderer
 
-Standard adjustments use CSS filters with short crossfades. CUBE LUTs are processed on the CPU, with preview resolution capped at 1400 px. This is sufficient for prototype validation but not for production-sized LUT batches.
+Standard adjustments use CSS filters. The tone curve uses SVG `feComponentTransfer`, and filmstrips use a separate curve filter for each photo. Preview keys depend only on image identity and preview type, not adjustment values, so slider edits update the existing photo layer instead of remounting it against a dark background.
 
-The production renderer will evaluate the same settings through a GPU pipeline. Crossfading between rendered frames avoids visible jumps without animating expensive filter or layout properties.
+CUBE LUTs are processed on the CPU, with preview resolution capped at 1400 px. The previous processed frame remains visible until its replacement is ready. This is sufficient for prototype validation but not for production-sized LUT batches.
+
+The histogram samples the edited image into 64 RGB bins at a maximum analysis size of 320 px. The production renderer will evaluate the same settings through a GPU pipeline. Crossfading between intentionally different rendered frames remains appropriate, but ordinary slider updates must not recreate the photo layer or animate expensive filter and layout properties.
 
 ### Export renderer
 
-Export uses Canvas 2D for source decode/encode and explicit CPU pixel processing for brightness, contrast, saturation, sepia, and hue rotation. This avoids a WebKit issue where Canvas filter state could affect the preview but be omitted from native JPEG export. LUT processing is also applied directly to pixels.
+Export uses Canvas 2D for source decode/encode and explicit CPU pixel processing for brightness, contrast, saturation, sepia, and hue rotation. This avoids a WebKit issue where Canvas filter state could affect the preview but be omitted from native JPEG export. A 256-entry lookup table applies the tone curve after basic adjustments and before LUT processing.
 
-Single export writes a full-resolution JPEG. Batch export renders each loaded photo and packages named JPEGs into a ZIP. Browser tests verify dimensions and changed output pixels. The production path will render in tiles, enforce memory limits, apply orientation once, and use a shared color-managed parameter implementation.
+Single export writes a full-resolution JPEG. Batch export renders each loaded photo and packages named JPEGs into a ZIP. Browser tests verify dimensions, changed output pixels, stable preview layers during pointer dragging, and tone-curve export changes. The production path will render in tiles, enforce memory limits, apply orientation once, and use a shared color-managed parameter implementation.
 
 ### Native application shell and helper
 

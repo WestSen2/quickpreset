@@ -7,6 +7,7 @@ interface SliderControlProps {
   max: number
   step?: number
   unit?: string
+  hint?: string
   disabled?: boolean
   onChange: (value: number) => void
 }
@@ -18,6 +19,7 @@ export function SliderControl({
   max,
   step = 1,
   unit = '',
+  hint,
   disabled = false,
   onChange,
 }: SliderControlProps) {
@@ -37,6 +39,7 @@ export function SliderControl({
         onValueChange={(values) => onChange(values[0])}
         className="editor-slider"
       />
+      {hint && <p className="slider-hint">{hint}</p>}
     </div>
   )
 }

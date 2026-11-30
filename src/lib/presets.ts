@@ -1,11 +1,14 @@
 import type { EditorSettings, FilterRecipe, Preset } from '@/types/editor'
 
+export const DEFAULT_CURVE = [0, 64, 128, 192, 255]
+
 export const DEFAULT_SETTINGS: EditorSettings = {
   presetId: 'natural',
   intensity: 0,
   exposure: 0,
   contrast: 0,
   saturation: 0,
+  curve: [...DEFAULT_CURVE],
 }
 
 const neutral = { brightness: 100, contrast: 100, saturation: 100, sepia: 0, hue: 0 }
@@ -61,6 +64,7 @@ export function createPresetFromSettings(name: string, category: string, setting
     category,
     swatch: source.swatch,
     recipe: resolveRecipe(settings, presets),
+    curve: [...settings.curve],
     lut: source.lut,
     custom: true,
     favorite: false,

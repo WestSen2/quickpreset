@@ -21,11 +21,11 @@ The current milestone is a functional Mac desktop prototype. Its preset-manageme
 
 - Left: searchable presets, category filters, favorites, and personal-preset management
 - Center: photo preview, drag-and-drop target, comparison control, file details, loading states, and multi-photo filmstrip
-- Right: preset amount and grouped light/color controls
+- Right: live RGB histogram, preset amount, grouped light/color controls, and a five-point RGB tone curve
 - Header: open, sync, reset, and export actions
 - Dialogs: preset creation and management, JSON/XMP/CUBE import, offline sharing, and single/batch export
 
-The prototype includes hold-to-view comparison and keyboard shortcuts. A draggable split comparison remains a possible later addition.
+The prototype includes hold-to-view comparison and keyboard shortcuts. Tone-curve points support dragging, arrow keys, Shift for larger steps, Home/End, and reset. A draggable split comparison remains a possible later addition.
 
 ## Built-in preset collection
 
@@ -39,7 +39,7 @@ The 16 built-in looks are organized as follows:
 - Maternity: Maternity Glow
 - Creative: Moody, High Contrast, Soft Matte, Black & White
 
-These names describe starting points, not exact reproductions of camera film simulations or third-party commercial presets. Users can also save their current adjustments as personal presets, categorize and favorite them, exchange JSON files, and share offline `QP1.` codes.
+These names describe starting points, not exact reproductions of camera film simulations or third-party commercial presets. Users can also save their current adjustments and tone curve as personal presets, categorize and favorite them, exchange JSON files, and share offline `QP1.` codes.
 
 ## Milestones
 
@@ -49,6 +49,8 @@ These names describe starting points, not exact reproductions of camera film sim
 - Sixteen built-in presets with search and categories
 - JPEG, PNG, and WebP input
 - Basic adjustments, comparison, and full-resolution JPEG export
+- Stable slider rendering without photo-layer remounts or dark crossfade flashes
+- Live RGB histogram and five-point RGB tone curve with preview and export support
 - Personal preset creation, management, persistence, import/export, and offline sharing
 - Basic XMP mapping and functional 3D CUBE LUT import
 - Multi-photo filmstrip, independent settings, sync to all, and batch ZIP export

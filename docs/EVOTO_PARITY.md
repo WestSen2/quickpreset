@@ -26,6 +26,7 @@ The reference page describes preset editing through four capabilities. QuickPres
 - CUBE import produces a visible color transformation rather than only storing the file.
 - Offline share codes can be copied and imported on another installation.
 - Browser and native image tests verify standard-image editing and exports.
+- The live histogram and five-point RGB tone curve respond to edits and affect full-resolution export. This is not full Adobe per-channel or parametric curve parity.
 - CR2 and CR3 remain documented as decoder work, not falsely presented as working RAW support.
 
 ## Verification results
@@ -33,13 +34,15 @@ The reference page describes preset editing through four capabilities. QuickPres
 Verified on the Mac prototype:
 
 - Production build and lint passed.
-- All 8 Playwright browser integration tests passed.
+- All 10 Playwright browser integration tests passed.
 - Tests found no browser console errors, page errors, or 404 responses.
+- Pointer-drag regression coverage confirmed that slider and curve edits preserve the photo layer instead of flashing against the dark workspace.
+- Histogram and tone-curve checks covered visible preview changes, preset reuse, and changed exported pixels.
 - Standard JPEG export had the original 1200 × 800 dimensions and measurably changed pixels after applying a preset.
 - CUBE import changed both preview and exported pixels.
 - Multi-photo export produced correctly named JPEGs at 1200 × 800, 640 × 480, and 320 × 240 inside the ZIP.
 - A real Canon EOS M50 CR3 sample was rejected clearly as unsupported. CR2 rejection was tested with a synthetic unsupported-file input; neither result implies RAW decoding.
-- Native open/save dialogs successfully opened a JPEG and exported an edited 1200 × 800 JPEG with measurably changed pixels.
+- Native open/save dialogs opened JPEG and WebP samples and exported edited JPEGs, including a 320 × 240 curve-adjusted WebP export.
 - A CUBE file was selected and imported through the native Open panel.
 - A uniquely named personal preset survived a full application restart and was deleted through the UI afterward.
 - The orphaned-helper lifecycle test passed, including loopback port shutdown.

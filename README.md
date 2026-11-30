@@ -33,12 +33,15 @@ Quit the app normally to stop its loopback-only local helper.
 - Open JPEG, PNG, and WebP files through a native file picker or drag and drop
 - Use 16 built-in looks across Natural, Portrait, Wedding, Family, Baby & Child, Maternity, and Creative
 - Search presets and filter by category or favorites
-- Adjust preset amount, exposure, contrast, and saturation
+- Adjust preset amount, exposure, contrast, and saturation with stable preview layers that do not flash during slider edits
+- Inspect a live RGB histogram calculated from the edited image
+- Shape black point, shadows, midtones, highlights, and white point with a five-point RGB tone curve
+- Drag curve points or use arrow keys, Shift for larger steps, Home/End, and reset
 - Hold to compare with the original
 - Open multiple photos with independent settings and a filmstrip
-- Synchronize the active photo's settings to all loaded photos
+- Synchronize the active photo's settings, including its tone curve, to all loaded photos
 - Export one full-resolution JPEG or a batch ZIP of edited JPEGs
-- Create, rename, categorize, favorite, and delete personal presets
+- Create, rename, categorize, favorite, and delete personal presets with tone curves included
 - Keep personal presets across application restarts
 - Import and export versioned QuickPreset JSON presets
 - Copy and import offline `QP1.` share codes
@@ -51,6 +54,7 @@ Quit the app normally to stop its loopback-only local helper.
 - Canon CR2/CR3, Fuji RAF, Sony ARW, and other camera RAW decoding are not implemented. Unsupported files are rejected with a clear message.
 - XMP import covers core exposure, contrast, and saturation controls only; ignored advanced controls are reported.
 - LUT processing is CPU-only. LUT previews are capped at 1400 px, while exports use full resolution.
+- The tone curve is a five-point RGB curve, not Adobe's full per-channel and parametric curve toolset.
 - The prototype has no crop/rotate, edit history, advanced color management, cloud sharing, or non-destructive project files.
 - The packaged app is Mac-only and unsigned. There is no installer, code signing, auto-update mechanism, or Windows build yet.
 - Large-set memory management and production GPU/tiled rendering remain future work.
@@ -83,7 +87,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-The tests cover JPEG editing and changed export pixels, personal preset workflows and persistence, XMP warnings, CUBE rendering and export, share codes, multi-photo synchronization and ZIP export, honest CR2/CR3 rejection, keyboard controls, reduced motion, console errors, and missing responses. If `fixtures/canon/canon_eos_m50_02.cr3` exists, the suite uses that real sample for CR3 rejection; otherwise it uses a synthetic unsupported-file input. Private camera samples remain ignored.
+The 10 tests cover JPEG editing and changed export pixels, stable preview layers during real pointer dragging, RGB histogram and tone-curve behavior, personal preset workflows and persistence, XMP warnings, CUBE rendering and export, share codes, multi-photo synchronization and ZIP export, honest CR2/CR3 rejection, keyboard controls, reduced motion, console errors, and missing responses. If `fixtures/canon/canon_eos_m50_02.cr3` exists, the suite uses that real sample for CR3 rejection; otherwise it uses a synthetic unsupported-file input. Private camera samples remain ignored.
 
 Verify the Mac helper's orphan cleanup:
 
@@ -114,7 +118,7 @@ tests/              Browser integration tests and small public fixtures
 docs/               Product, architecture, parity, motion, and RAW plans
 ```
 
-The current preview uses CSS filters for lightweight rendering. Export uses explicit CPU pixel processing so WebKit applies the same brightness, contrast, saturation, sepia, and hue adjustments to the saved JPEG. CUBE LUT processing also runs on the CPU. The production engine will move to GPU preview rendering, tiled export, and native RAW decoding while retaining the shared parameter model.
+The current preview uses CSS filters for lightweight rendering and SVG component transfer for the five-point RGB tone curve. Preview layers remain stable while adjustment values change. Export uses explicit CPU pixel processing so WebKit applies the same brightness, contrast, saturation, sepia, hue, and curve adjustments to the saved JPEG. CUBE LUT processing also runs on the CPU. The production engine will move to GPU preview rendering, tiled export, and native RAW decoding while retaining the shared parameter model.
 
 ## Documentation
 

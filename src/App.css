@@ -781,6 +781,171 @@
   box-shadow: 0 0 0 1px hsl(77 35% 38%);
 }
 
+.filter-definitions {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.histogram-group {
+  padding: 4px 0 16px;
+}
+
+.graph-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.graph-heading h3 {
+  margin: 0;
+  color: hsl(100 5% 58%);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.graph-heading > span {
+  color: hsl(100 5% 50%);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.histogram-graph {
+  display: block;
+  width: 100%;
+  height: 100px;
+  overflow: hidden;
+  border: 1px solid hsl(100 4% 20%);
+  border-radius: 7px;
+}
+
+.graph-grid-line {
+  stroke: hsl(80 10% 85% / 0.09);
+  stroke-width: 0.7;
+  pointer-events: none;
+}
+
+.histogram-red,
+.histogram-green,
+.histogram-blue {
+  mix-blend-mode: screen;
+  stroke-width: 0.8;
+}
+
+.histogram-red { fill: hsl(5 72% 59% / 0.42); stroke: hsl(5 80% 67% / 0.8); }
+.histogram-green { fill: hsl(132 48% 55% / 0.35); stroke: hsl(132 58% 65% / 0.75); }
+.histogram-blue { fill: hsl(215 72% 62% / 0.38); stroke: hsl(215 80% 70% / 0.8); }
+
+.graph-empty-text {
+  fill: hsl(80 10% 70%);
+  font-size: 9px;
+}
+
+.histogram-labels,
+.curve-labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  color: hsl(100 5% 48%);
+  font-size: 9px;
+}
+
+.slider-hint {
+  margin: 7px 0 0;
+  color: hsl(100 5% 52%);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.tone-curve-group {
+  padding: 16px 0 20px;
+  border-top: 1px solid hsl(100 4% 18%);
+}
+
+.graph-reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 5px;
+  border: 0;
+  border-radius: 4px;
+  color: hsl(100 5% 58%);
+  background: transparent;
+  font-size: 9px;
+  cursor: pointer;
+}
+
+.graph-reset:not(:disabled):hover {
+  color: hsl(80 12% 90%);
+  background: hsl(100 5% 16%);
+}
+
+.graph-reset:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.tone-curve-graph {
+  display: block;
+  width: 100%;
+  max-height: 176px;
+  overflow: visible;
+  touch-action: none;
+}
+
+.tone-curve-graph.disabled {
+  opacity: 0.45;
+}
+
+.curve-background {
+  fill: hsl(110 4% 11%);
+  stroke: hsl(100 4% 22%);
+  stroke-width: 1;
+}
+
+.curve-baseline {
+  stroke: hsl(80 10% 80% / 0.16);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+
+.tone-curve-line {
+  fill: none;
+  stroke: hsl(77 72% 67%);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.curve-point {
+  fill: hsl(110 5% 11%);
+  stroke: hsl(77 72% 67%);
+  stroke-width: 2;
+  cursor: ns-resize;
+  transition: fill 120ms ease-out, stroke-width 120ms ease-out;
+}
+
+.curve-point:hover,
+.curve-point.dragging,
+.curve-point:focus-visible {
+  fill: hsl(77 72% 67%);
+  stroke-width: 3;
+  outline: none;
+}
+
+.curve-point:focus-visible {
+  stroke: hsl(80 15% 94%);
+}
+
 .reset-button {
   width: calc(100% - 36px);
   margin: auto 18px 18px;

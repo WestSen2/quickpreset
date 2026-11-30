@@ -95,6 +95,28 @@ function applyFilters(context: CanvasRenderingContext2D, width: number, height: 
   context.putImageData(pixels, 0, 0)
 }
 
+function isLinearCurve(curve: number[]) {
+  return curve.every((value, index) => Math.abs(value - (index === 4 ? 255 : index * 64)) < 0.001)
+}
+
+function applyToneCurve(context: CanvasRenderingContext2D, width: number, height: number, curve: number[]) {
+  if (isLinearCurve(curve)) return
+  const lookup = new Uint8Array(256)
+  for (let input = 0; input < 256; input += 1) {
+    const segment = Math.min(3, Math.floor(input / 64))
+    const fraction = (input - segment * 64) / 64
+    lookup[input] = Math.round(clampChannel(curve[segment] + (curve[segment + 1] - curve[segment]) * fraction))
+  }
+  const pixels = context.getImageData(0, 0, width, height)
+  const source = pixels.data
+  for (let pixel = 0; pixel < source.length; pixel += 4) {
+    source[pixel] = lookup[source[pixel]]
+    source[pixel + 1] = lookup[source[pixel + 1]]
+    source[pixel + 2] = lookup[source[pixel + 2]]
+  }
+  context.putImageData(pixels, 0, 0)
+}
+
 function applyLut(context: CanvasRenderingContext2D, width: number, height: number, lut: LutData, amount: number) {
   const pixels = context.getImageData(0, 0, width, height)
   const source = pixels.data
@@ -144,6 +166,7 @@ function renderCanvas(image: LoadedImage, settings: EditorSettings, presets: Pre
   if (!context) throw new Error('Your system could not create an image canvas.')
   context.drawImage(image.element, 0, 0, width, height)
   applyFilters(context, width, height, resolveRecipe(settings, presets))
+  applyToneCurve(context, width, height, settings.curve)
   const preset = getPreset(settings.presetId, presets)
   if (preset.lut && settings.intensity > 0) applyLut(context, width, height, preset.lut, settings.intensity / 100)
   return canvas
@@ -161,6 +184,28 @@ function canvasToBlob(canvas: HTMLCanvasElement, quality: number) {
 
 export function createLutPreview(image: LoadedImage, settings: EditorSettings, presets: Preset[]) {
   return renderCanvas(image, settings, presets, 1400).toDataURL('image/jpeg', 0.88)
+}
+
+export interface HistogramData {
+  red: number[]
+  green: number[]
+  blue: number[]
+}
+
+export function createHistogram(image: LoadedImage, settings: EditorSettings, presets: Preset[]): HistogramData {
+  const canvas = renderCanvas(image, settings, presets, 320)
+  const context = canvas.getContext('2d', { willReadFrequently: true })
+  if (!context) throw new Error('The histogram could not be rendered.')
+  const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data
+  const red = Array(64).fill(0) as number[]
+  const green = Array(64).fill(0) as number[]
+  const blue = Array(64).fill(0) as number[]
+  for (let pixel = 0; pixel < pixels.length; pixel += 4) {
+    red[Math.min(63, Math.floor(pixels[pixel] / 4))] += 1
+    green[Math.min(63, Math.floor(pixels[pixel + 1] / 4))] += 1
+    blue[Math.min(63, Math.floor(pixels[pixel + 2] / 4))] += 1
+  }
+  return { red, green, blue }
 }
 
 export async function renderEditedImage(image: LoadedImage, settings: EditorSettings, presets: Preset[], quality = 92) {

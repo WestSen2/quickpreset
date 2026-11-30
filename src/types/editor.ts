@@ -18,6 +18,7 @@ export interface Preset {
   category: string
   swatch: string
   recipe: FilterRecipe
+  curve?: number[]
   lut?: LutData
   custom?: boolean
   favorite?: boolean
@@ -29,6 +30,7 @@ export interface EditorSettings {
   exposure: number
   contrast: number
   saturation: number
+  curve: number[]
 }
 
 export interface LoadedImage {

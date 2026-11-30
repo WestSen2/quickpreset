@@ -38,6 +38,9 @@ export function normalizePreset(value: unknown, preserveId = false): Preset {
       sepia: clamp(finite(recipe.sepia), 0, 100),
       hue: clamp(finite(recipe.hue), -180, 180),
     },
+    curve: Array.isArray(candidate.curve) && candidate.curve.length === 5
+      ? candidate.curve.map((entry) => clamp(finite(entry), 0, 255))
+      : undefined,
     lut: normalizeLut(candidate.lut),
     custom: true,
     favorite: Boolean(candidate.favorite),

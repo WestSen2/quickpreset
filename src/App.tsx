@@ -4,15 +4,23 @@ import { AnimatePresence, motion } from 'motion/react'
 import { Aperture, Check, Copy, Download, Eye, FolderOpen, ImagePlus, Import, LockKeyhole, MoreHorizontal, Plus, RotateCcw, Save, Search, Star, X } from 'lucide-react'
 import { ExportDialog } from '@/components/ExportDialog'
 import type { ExportScope } from '@/components/ExportDialog'
+import { Histogram } from '@/components/Histogram'
 import { ImportPresetDialog, ManagePresetDialog, SavePresetDialog } from '@/components/PresetDialogs'
 import { SliderControl } from '@/components/SliderControl'
+import { ToneCurve } from '@/components/ToneCurve'
 import { createLutPreview, downloadBlob, exportEditedImage, exportEditedImages, formatBytes, loadImageFile } from '@/lib/image'
-import { BUILT_IN_PRESETS, createPresetFromSettings, DEFAULT_SETTINGS, getFilter, getPreset } from '@/lib/presets'
+import { BUILT_IN_PRESETS, createPresetFromSettings, DEFAULT_CURVE, DEFAULT_SETTINGS, getFilter, getPreset } from '@/lib/presets'
 import { loadPersonalPresets, parsePresetImport, presetFilePayload, savePersonalPresets } from '@/lib/presetIO'
 import type { EditorSettings, LoadedImage, Preset } from '@/types/editor'
 import './App.css'
 
-const isModified = (settings: EditorSettings) => settings.intensity !== 0 || settings.exposure !== 0 || settings.contrast !== 0 || settings.saturation !== 0
+const isCurveModified = (curve: number[]) => curve.some((value, index) => Math.abs(value - DEFAULT_CURVE[index]) > 0.001)
+const curveFilterId = (imageId: string) => `quickpreset-curve-${imageId}`
+const getImageFilter = (imageId: string | null, settings: EditorSettings, presets: Preset[]) => {
+  const base = getFilter(settings, presets)
+  return imageId && isCurveModified(settings.curve) ? `${base} url(#${curveFilterId(imageId)})` : base
+}
+const isModified = (settings: EditorSettings) => settings.intensity !== 0 || settings.exposure !== 0 || settings.contrast !== 0 || settings.saturation !== 0 || isCurveModified(settings.curve)
 
 export default function App() {
   const inputRef = useRef<HTMLInputElement>(null)
@@ -40,7 +48,7 @@ export default function App() {
   const settings = activeImageId ? settingsByImage[activeImageId] ?? DEFAULT_SETTINGS : DEFAULT_SETTINGS
   const presets = useMemo(() => [...BUILT_IN_PRESETS, ...personalPresets], [personalPresets])
   const activePreset = getPreset(settings.presetId, presets)
-  const activeFilter = useMemo(() => getFilter(settings, presets), [settings, presets])
+  const activeFilter = useMemo(() => getImageFilter(activeImageId, settings, presets), [activeImageId, settings, presets])
   const modified = isModified(settings)
   const categories = useMemo(() => ['All', 'Favorites', 'My presets', ...Array.from(new Set(presets.map((preset) => preset.category))).sort()], [presets])
   const visiblePresets = useMemo(() => presets.filter((preset) => {
@@ -176,13 +184,17 @@ export default function App() {
     setToast(`Look synced to all ${images.length} photos`)
   }
 
-  const selectPreset = (presetId: string) => setSettings({ ...DEFAULT_SETTINGS, presetId, intensity: 100 })
-  const updateSetting = (key: keyof Omit<EditorSettings, 'presetId'>, value: number) => setSettings((current) => ({ ...current, [key]: value }))
+  const selectPreset = (presetId: string) => {
+    const preset = getPreset(presetId, presets)
+    setSettings({ ...DEFAULT_SETTINGS, presetId, intensity: 100, curve: preset.curve ? [...preset.curve] : [...DEFAULT_SETTINGS.curve] })
+  }
+  const updateSetting = (key: keyof Omit<EditorSettings, 'presetId' | 'curve'>, value: number) => setSettings((current) => ({ ...current, [key]: value }))
+  const updateCurve = (curve: number[]) => setSettings((current) => ({ ...current, curve }))
 
   const savePreset = (name: string, presetCategory: string) => {
     const preset = createPresetFromSettings(name, presetCategory, settings, presets)
     setPersonalPresets((current) => [...current, preset])
-    setSettings({ ...DEFAULT_SETTINGS, presetId: preset.id, intensity: 100 })
+    setSettings({ ...DEFAULT_SETTINGS, presetId: preset.id, intensity: 100, curve: [...settings.curve] })
     setSaveOpen(false)
     setToast(`${preset.name} saved to your personal presets`)
   }
@@ -190,7 +202,7 @@ export default function App() {
   const importPreset = async (text: string, filename: string) => {
     const imported = parsePresetImport(text, filename)
     setPersonalPresets((current) => [...current, imported.preset])
-    setSettings({ ...DEFAULT_SETTINGS, presetId: imported.preset.id, intensity: 100 })
+    setSettings({ ...DEFAULT_SETTINGS, presetId: imported.preset.id, intensity: 100, curve: imported.preset.curve ? [...imported.preset.curve] : [...DEFAULT_SETTINGS.curve] })
     setImportOpen(false)
     setToast(imported.warnings[0] ?? `${imported.preset.name} imported`)
   }
@@ -270,13 +282,21 @@ export default function App() {
     if (event.key === 'Enter') setComparing(true)
   }
   const currentLutRender = lutKey && lutRender?.key === lutKey ? lutRender.url : null
-  const displayedPreview = activePreset.lut ? currentLutRender ?? image?.url : image?.url
+  const previousLutPreview = image && lutRender?.key.startsWith(`${image.id}:`) ? lutRender.url : null
+  const displayedPreview = activePreset.lut ? currentLutRender ?? previousLutPreview ?? image?.url : image?.url
   const displayedFilter = activePreset.lut ? 'none' : activeFilter
-  const previewKey = comparing ? 'original' : activePreset.lut ? `${lutKey}-${currentLutRender ?? 'rendering'}` : `${image?.id}-${activeFilter}`
+  const previewKey = comparing ? `${image?.id}-original` : activePreset.lut ? `${image?.id}-lut` : `${image?.id}-standard`
 
   return (
     <motion.div className="app-shell" initial={{ opacity: 0, scale: 0.995 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.22, ease: 'easeOut' }}>
       <input ref={inputRef} className="visually-hidden" type="file" multiple accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onChange={onInputChange} />
+      <svg className="filter-definitions" aria-hidden="true">
+        <defs>{images.map((item) => {
+          const itemCurve = (settingsByImage[item.id] ?? DEFAULT_SETTINGS).curve
+          const tableValues = itemCurve.map((value) => (value / 255).toFixed(4)).join(' ')
+          return <filter id={curveFilterId(item.id)} key={item.id} colorInterpolationFilters="sRGB"><feComponentTransfer><feFuncR type="table" tableValues={tableValues} /><feFuncG type="table" tableValues={tableValues} /><feFuncB type="table" tableValues={tableValues} /></feComponentTransfer></filter>
+        })}</defs>
+      </svg>
 
       <header className="app-header">
         <div className="brand" aria-label="QuickPreset home">
@@ -369,7 +389,7 @@ export default function App() {
                 const itemPreset = getPreset(itemSettings.presetId, presets)
                 return <div className={`filmstrip-item ${item.id === activeImageId ? 'active' : ''}`} key={item.id}>
                   <button className="filmstrip-select" aria-label={`Edit photo ${index + 1}: ${item.name}`} aria-pressed={item.id === activeImageId} onClick={() => selectImage(item.id)}>
-                    <img src={item.url} alt="" draggable={false} style={{ filter: itemPreset.lut ? 'none' : getFilter(itemSettings, presets) }} />
+                    <img src={item.url} alt="" draggable={false} style={{ filter: itemPreset.lut ? 'none' : getImageFilter(item.id, itemSettings, presets) }} />
                     <span>{item.name}</span>
                     {isModified(itemSettings) && <i title="Edited" />}
                   </button>
@@ -385,8 +405,10 @@ export default function App() {
         <aside className="panel adjustment-panel" aria-label="Image adjustments">
           <div className="panel-heading"><div><h2>Fine tune</h2><p>Make the look your own</p></div></div>
           <div className="adjustment-content">
-            <div className="adjustment-group"><h3>Preset</h3><SliderControl label="Amount" value={settings.intensity} min={0} max={100} unit="%" disabled={!image} onChange={(value) => updateSetting('intensity', value)} /></div>
+            <Histogram image={image} settings={settings} presets={presets} />
+            <div className="adjustment-group"><h3>Preset</h3><SliderControl label="Amount" value={settings.intensity} min={0} max={100} unit="%" hint="Controls preset strength only. Other adjustments stay unchanged." disabled={!image} onChange={(value) => updateSetting('intensity', value)} /></div>
             <div className="adjustment-group"><h3>Light</h3><SliderControl label="Exposure" value={settings.exposure} min={-50} max={50} disabled={!image} onChange={(value) => updateSetting('exposure', value)} /><SliderControl label="Contrast" value={settings.contrast} min={-50} max={50} disabled={!image} onChange={(value) => updateSetting('contrast', value)} /></div>
+            <ToneCurve value={settings.curve} disabled={!image} onChange={updateCurve} />
             <div className="adjustment-group"><h3>Color</h3><SliderControl label="Saturation" value={settings.saturation} min={-100} max={100} disabled={!image} onChange={(value) => updateSetting('saturation', value)} /></div>
           </div>
           <button className="reset-button" disabled={!image || !modified} onClick={reset}><RotateCcw size={15} />Reset adjustments</button>
