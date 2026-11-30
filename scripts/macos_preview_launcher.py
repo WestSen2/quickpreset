@@ -7,9 +7,11 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urljoin, urlparse
 from urllib.request import urlopen
+import os
 import signal
 import sys
 import threading
+import time
 import webbrowser
 
 
@@ -76,22 +78,40 @@ def main():
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     url = f"http://127.0.0.1:{server.server_port}/"
+    stop_event = threading.Event()
+
+    def stop(_signum=None, _frame=None):
+        if not stop_event.is_set():
+            stop_event.set()
+            server.shutdown()
 
     try:
         if "--verify" in sys.argv:
             verify(server, url)
             return
 
-        def stop(_signum=None, _frame=None):
-            server.shutdown()
-
         signal.signal(signal.SIGINT, stop)
         signal.signal(signal.SIGTERM, stop)
-        webbrowser.open(url, new=1, autoraise=True)
+
+        if "--serve-only" in sys.argv:
+            parent_pid = os.getppid()
+
+            def watch_parent():
+                while not stop_event.wait(0.5):
+                    if os.getppid() != parent_pid:
+                        stop()
+                        return
+
+            threading.Thread(target=watch_parent, daemon=True).start()
+
+        if "--print-url" in sys.argv:
+            print(url, flush=True)
+        if "--serve-only" not in sys.argv:
+            webbrowser.open(url, new=1, autoraise=True)
         while thread.is_alive():
             thread.join(0.5)
     finally:
-        server.shutdown()
+        stop()
         thread.join(timeout=5)
         server.server_close()
 

@@ -6,12 +6,21 @@ export interface FilterRecipe {
   hue: number
 }
 
+export interface LutData {
+  size: number
+  data: number[]
+}
+
 export interface Preset {
   id: string
   name: string
   description: string
+  category: string
   swatch: string
   recipe: FilterRecipe
+  lut?: LutData
+  custom?: boolean
+  favorite?: boolean
 }
 
 export interface EditorSettings {
@@ -23,10 +32,17 @@ export interface EditorSettings {
 }
 
 export interface LoadedImage {
+  id: string
   url: string
   name: string
   width: number
   height: number
   size: number
   element: HTMLImageElement
+}
+
+export interface NativeSaveResult {
+  id: string
+  ok: boolean
+  error: string | null
 }

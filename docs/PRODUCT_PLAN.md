@@ -2,9 +2,11 @@
 
 ## Product promise
 
-QuickPreset should make a photo look better in a few seconds without making the user learn a professional editing suite. The desktop app comes first, followed by a website that reuses the interface and editing model.
+QuickPreset should make a photo look better in a few seconds without making the user learn a professional editing suite. The desktop app comes first, followed by Windows support and a website that reuse the interface and editing model.
 
 The original image is always preserved. Every edit is represented by parameters that can be reset, saved as a preset, and rendered again at export size.
+
+The current milestone is a functional Mac desktop prototype. Its preset-management and batch-editing scope is mapped against the reviewed Evoto preset editor reference in [EVOTO_PARITY.md](EVOTO_PARITY.md). The prototype uses a native Swift/WebKit shell for rapid validation; Tauri remains the cross-platform production path for Windows and macOS.
 
 ## Experience principles
 
@@ -15,55 +17,61 @@ The original image is always preserved. Every edit is represented by parameters 
 5. The user never needs an account, upload, or cloud service.
 6. Unsupported files fail clearly and never silently substitute a lower-quality export.
 
-## Interface
+## Prototype interface
 
-The desktop workspace has three regions:
-
-- Left: eight built-in presets, followed by personal presets in a later milestone
-- Center: photo preview, drag-and-drop target, comparison control, file details, and loading states
+- Left: searchable presets, category filters, favorites, and personal-preset management
+- Center: photo preview, drag-and-drop target, comparison control, file details, loading states, and multi-photo filmstrip
 - Right: preset amount and grouped light/color controls
-- Header: open, reset, and export actions
+- Header: open, sync, reset, and export actions
+- Dialogs: preset creation and management, JSON/XMP/CUBE import, offline sharing, and single/batch export
 
-Planned comparison modes include hold-to-view and a draggable split view. Keyboard shortcuts will supplement visible controls rather than replace them.
+The prototype includes hold-to-view comparison and keyboard shortcuts. A draggable split comparison remains a possible later addition.
 
-## Initial preset collection
+## Built-in preset collection
 
-- Natural
-- Bright & Airy
-- Warm
-- Cool
-- Moody
-- High Contrast
-- Soft Matte
-- Black & White
+The 16 built-in looks are organized as follows:
 
-These names describe starting points, not exact reproductions of camera film simulations or third-party commercial presets.
+- Natural: Natural, Bright & Airy, Warm, Cool
+- Portrait: Portrait Soft, Portrait Color
+- Wedding: Wedding Glow, Wedding Film
+- Family: Family Warm
+- Baby & Child: Baby Soft, Child Color
+- Maternity: Maternity Glow
+- Creative: Moody, High Contrast, Soft Matte, Black & White
+
+These names describe starting points, not exact reproductions of camera film simulations or third-party commercial presets. Users can also save their current adjustments as personal presets, categorize and favorite them, exchange JSON files, and share offline `QP1.` codes.
 
 ## Milestones
 
-### 1. Interface vertical slice
+### 1. Mac desktop prototype: completed
 
-- Shared React/TypeScript project and Tauri shell
-- Eight preset definitions
-- JPEG, PNG, and WebP browser input
-- Basic adjustments, comparison, and JPEG export
+- Native Swift/WebKit window with open/save dialogs
+- Sixteen built-in presets with search and categories
+- JPEG, PNG, and WebP input
+- Basic adjustments, comparison, and full-resolution JPEG export
+- Personal preset creation, management, persistence, import/export, and offline sharing
+- Basic XMP mapping and functional 3D CUBE LUT import
+- Multi-photo filmstrip, independent settings, sync to all, and batch ZIP export
 - Motion system, keyboard operation, and reduced-motion behavior
+- Browser and native image-workflow verification
 
-### 2. Desktop foundation
+### 2. Cross-platform production foundation
 
-- Native open/save dialogs and file associations
-- Persistent application settings
-- Edit history and custom preset storage
-- Versioned preset JSON import/export
-- macOS and Windows development builds
+- Move the validated interface and native bridge to Tauri
+- Real Windows development and packaged builds
+- Installer, file associations, and application settings
+- Edit history and non-destructive project storage
+- Structured crash/error reporting and recovery
+- Signed distribution only if public release is approved
 
 ### 3. Editing engine
 
-- WebGL preview pipeline
-- Tiled full-resolution rendering
+- WebGL or native GPU preview pipeline
+- Tiled full-resolution rendering and bounded memory use
 - Crop, rotate, flip, and straighten
 - Highlights, shadows, whites, blacks, temperature, tint, and vibrance
 - Metadata orientation and explicit keep/strip export options
+- Broader, versioned XMP compatibility
 
 ### 4. Camera RAW
 
@@ -72,6 +80,7 @@ These names describe starting points, not exact reproductions of camera film sim
 - Full RAW rendering for export
 - Camera/model/compression support matrix generated from real tests
 - Paired RAW/JPEG regression fixtures with explicit usage permission
+- Canon CR2/CR3 first, then Fuji RAF, Sony ARW, and other requested formats
 
 ### 5. Website adaptation
 
@@ -82,15 +91,16 @@ These names describe starting points, not exact reproductions of camera film sim
 
 ### 6. Release preparation
 
-- Real Windows and macOS testing
+- Repeated real Windows and macOS testing
 - Installer packaging and update strategy
 - Icons, onboarding, error recovery, and accessibility audit
-- Code signing only when public distribution is approved
+- Performance validation on representative large photo sets
+- Code signing and distribution only when public release is approved
 
 ## Deliberately deferred
 
-AI edits, healing, layers, local masks, batch editing, cloud sync, lens profiles, advanced noise reduction, HDR, and digital asset management. These can be reconsidered after the single-photo preset workflow is fast and reliable.
+AI retouching, healing, layers, local masks, cloud sync, lens profiles, advanced noise reduction, HDR, tethering, and digital asset management. Batch editing is implemented at prototype scale, but background queues, selective sync, naming rules, and very large batches remain production work.
 
 ## Verification baseline
 
-The busiest standard view should remain responsive at 60 fps on a typical development machine. Interface transitions should stay below 300 ms, sliders must update without waiting for animation, and large-image decode/export work must not block controls. Tests will include keyboard navigation, reduced motion, failed decodes, cancelled dialogs, repeated file opens, original-file preservation, and export dimensions.
+The busiest standard view should remain responsive at 60 fps on a typical development machine. Interface transitions should stay below 300 ms, sliders must update without waiting for animation, and large-image decode/export work must not block controls. Tests include keyboard navigation, reduced motion, failed decodes, cancelled dialogs, repeated file opens, original-file preservation, export dimensions, changed output pixels, preset persistence, CUBE processing, and helper shutdown. Performance targets for production still require measurement on the user's Windows machine.

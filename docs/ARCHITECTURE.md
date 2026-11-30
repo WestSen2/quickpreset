@@ -1,36 +1,50 @@
 # Architecture
 
-## Direction
+## Current prototype and production direction
 
-QuickPreset uses a Tauri desktop shell around a React and TypeScript interface. Rust handles native file access, persistent storage, and CPU-intensive decoding. The interface and preset schema remain reusable by the later browser version.
+The current prototype uses a Swift/WebKit macOS application around the React and TypeScript interface. A small Python helper serves the production web assets on a loopback-only local port. The native shell provides open/save panels, application-local preset persistence, and window lifecycle management. Normal use requires neither Terminal nor Node.js.
 
-Tauri uses the system WebView, so Windows and macOS rendering behavior must both be tested. The current scaffold follows the official Tauri Vite configuration and uses a fixed development URL on port 3000.
+Tauri remains the intended production shell for macOS and Windows. Its Rust layer is the planned home for native file access, persistent settings, CPU-intensive decoding, and packaging. The interface and preset schema are shared so the later browser version can reuse them.
 
-## Modules
+Tauri and WebKit behavior can differ by platform. Windows and macOS rendering, file dialogs, image export, and shutdown behavior must all be tested independently.
+
+## Prototype modules
 
 ### Interface
 
-Owns workspace state, accessible controls, transitions, dialogs, drag and drop, comparison, and user feedback. Controls operate on a serializable `EditorSettings` object rather than directly mutating image pixels.
+Owns workspace state, accessible controls, transitions, dialogs, drag and drop, comparison, filmstrip selection, synchronization, and user feedback. Controls operate on serializable `EditorSettings` and `Preset` objects rather than directly mutating source files.
 
-### Preset schema
+### Preset schema and I/O
 
-A preset stores a schema version and adjustment values. It does not contain the source photo. Versioning allows future migrations when new controls are added or existing ranges change.
+A preset stores a schema version, category, favorite state, adjustment recipe, and optional 3D LUT. It does not contain the source photo. Versioning allows future migrations when controls or ranges change.
+
+The I/O layer supports QuickPreset JSON, offline `QP1.` share codes, basic Adobe XMP mapping, and 3D CUBE files. XMP import reports advanced controls that it does not apply. CUBE data is sampled with trilinear interpolation.
 
 ### Preview renderer
 
-The vertical slice uses CSS filter crossfades. The production renderer will evaluate the same settings through a WebGL pipeline. Crossfading between rendered frames avoids visible jumps without animating expensive filter or layout properties.
+Standard adjustments use CSS filters with short crossfades. CUBE LUTs are processed on the CPU, with preview resolution capped at 1400 px. This is sufficient for prototype validation but not for production-sized LUT batches.
+
+The production renderer will evaluate the same settings through a GPU pipeline. Crossfading between rendered frames avoids visible jumps without animating expensive filter or layout properties.
 
 ### Export renderer
 
-The vertical slice uses Canvas 2D to prove full-resolution JPEG export. The production path will render in tiles, enforce memory limits, apply orientation once, and verify output dimensions. Preview quality and export quality must use the same parameter semantics.
+Export uses Canvas 2D for source decode/encode and explicit CPU pixel processing for brightness, contrast, saturation, sepia, and hue rotation. This avoids a WebKit issue where Canvas filter state could affect the preview but be omitted from native JPEG export. LUT processing is also applied directly to pixels.
 
-### Native image adapter
+Single export writes a full-resolution JPEG. Batch export renders each loaded photo and packages named JPEGs into a ZIP. Browser tests verify dimensions and changed output pixels. The production path will render in tiles, enforce memory limits, apply orientation once, and use a shared color-managed parameter implementation.
+
+### Native application shell and helper
+
+The Swift application owns a `WKWebView`, native open/save panels, native preset storage, and app termination. It injects stored presets into the page and receives preset updates through a WebKit message handler.
+
+The Python helper serves only the bundled web assets over loopback. It shuts down when its parent application exits. A lifecycle test starts an orphaned helper and confirms that both the process and its loopback port close.
+
+### Future native image adapter
 
 A platform interface will expose open, decode, metadata, save, and cancel operations. Browser and Tauri implementations can differ while the interface remains shared. Native code must return structured errors for unsupported camera models and compression modes.
 
-### RAW decoder
+### Future RAW decoder
 
-LibRaw is the leading candidate because its supported-camera list covers Canon, Fuji, Sony, Nikon, and many other manufacturers when built with the required features. Integration is not yet implemented. Decoder version and compile options are part of every support test because an extension alone does not establish support.
+LibRaw is the leading candidate because its supported-camera list covers Canon, Fuji, Sony, Nikon, and many other manufacturers when built with the required features. Integration is not implemented. Decoder version and compile options are part of every support test because an extension alone does not establish support.
 
 References:
 
@@ -40,17 +54,20 @@ References:
 
 ## Local data
 
-Photos remain local. Personal presets and settings will use application-local storage. Test RAW/JPEG pairs stay in the ignored `fixtures/` directory by default. Nothing personal should be committed to this public repository without explicit permission.
+Photos remain local. Personal presets are stored atomically at `~/Library/Application Support/QuickPreset/personal-presets.json` in the native Mac app. Browser development uses `localStorage` as a fallback. Native data takes precedence when the bridge is available, and updates are written on a serial queue that is drained during application termination.
+
+Test RAW/JPEG pairs stay in the ignored `fixtures/` directory by default. Only small synthetic fixtures needed by automated tests belong in `tests/fixtures/`. Nothing personal should be committed to this public repository without explicit permission.
 
 ## Security and privacy
 
 - Use native scoped file access rather than broad filesystem permission.
-- Treat metadata and decoder input as untrusted.
+- Bind the helper only to loopback and shut it down with the app.
+- Treat metadata, LUTs, presets, and decoder input as untrusted.
 - Do not overwrite source files.
 - Do not silently upload photos or presets.
 - Keep dependency and native decoder updates visible in support documentation.
-- Add content security policy restrictions before public distribution.
+- Add content security policy restrictions and signed packaging before public distribution.
 
-## Native build prerequisite
+## Production build prerequisites
 
-The current Mac has Node.js and npm but no Rust toolchain on `PATH`. The generated Tauri crate currently declares Rust 1.92. Install the toolchain and platform prerequisites before attempting `npm run tauri dev`. Windows also needs the Microsoft C++ build tools and WebView2 setup described by Tauri.
+Tauri requires Rust and the platform prerequisites in the official guide. Windows also needs Microsoft C++ build tools and WebView2. The current unsigned Swift/WebKit prototype is a validation artifact, not the final cross-platform installer architecture.

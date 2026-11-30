@@ -1,22 +1,21 @@
 #!/usr/bin/env python3
-"""Build a double-clickable macOS preview app for the current QuickPreset build."""
+"""Build a native-window macOS QuickPreset prototype."""
 
 from pathlib import Path
 import plistlib
 import shutil
-import stat
 import subprocess
 
 
 ROOT = Path(__file__).resolve().parents[1]
 RELEASE = ROOT / "release"
-APP_NAME = "QuickPreset Preview.app"
+APP_NAME = "QuickPreset.app"
 APP = RELEASE / APP_NAME
 CONTENTS = APP / "Contents"
 MACOS = CONTENTS / "MacOS"
 RESOURCES = CONTENTS / "Resources"
-EXECUTABLE = MACOS / "QuickPresetPreview"
-ZIP = RELEASE / "QuickPreset-macOS-Preview.zip"
+EXECUTABLE = MACOS / "QuickPreset"
+ZIP = RELEASE / "QuickPreset-macOS-Prototype.zip"
 
 
 def main():
@@ -31,22 +30,24 @@ def main():
     launcher = RESOURCES / "macos_preview_launcher.py"
     shutil.copy2(ROOT / "scripts" / "macos_preview_launcher.py", launcher)
 
-    EXECUTABLE.write_text(
-        '#!/bin/sh\n'
-        'HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)\n'
-        'exec /usr/bin/python3 "$HERE/../Resources/macos_preview_launcher.py" "$@"\n',
-        encoding="utf-8",
-    )
-    EXECUTABLE.chmod(EXECUTABLE.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    subprocess.run([
+        "swiftc",
+        "-parse-as-library",
+        "-O",
+        "-framework", "Cocoa",
+        "-framework", "WebKit",
+        str(ROOT / "native" / "macos" / "QuickPresetApp.swift"),
+        "-o", str(EXECUTABLE),
+    ], cwd=ROOT, check=True)
 
     info = {
-        "CFBundleName": "QuickPreset Preview",
-        "CFBundleDisplayName": "QuickPreset Preview",
-        "CFBundleIdentifier": "com.westsen2.quickpreset.preview",
-        "CFBundleExecutable": "QuickPresetPreview",
+        "CFBundleName": "QuickPreset",
+        "CFBundleDisplayName": "QuickPreset",
+        "CFBundleIdentifier": "com.westsen2.quickpreset.prototype",
+        "CFBundleExecutable": "QuickPreset",
         "CFBundlePackageType": "APPL",
-        "CFBundleShortVersionString": "0.1.0",
-        "CFBundleVersion": "0.1.0",
+        "CFBundleShortVersionString": "0.2.0",
+        "CFBundleVersion": "0.2.0",
         "LSMinimumSystemVersion": "11.0",
         "NSHighResolutionCapable": True,
     }
