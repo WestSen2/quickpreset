@@ -6,9 +6,19 @@ The primary target is a smooth desktop app for macOS and Windows. The same React
 
 ## Current status
 
-This is an early interface vertical slice, not a finished RAW editor.
+The interface vertical slice is complete and the project is entering the desktop foundation phase. This is not a finished RAW editor.
 
-Working in the browser preview:
+A double-clickable macOS preview app is available for the current standard-image editor. It packages the production build, starts a loopback-only local server, and opens the default browser. It does not require Terminal or Node.js to run. This unsigned convenience app is not the final Tauri desktop build and does not add RAW support.
+
+To rebuild the Mac preview on a development machine:
+
+```bash
+npm run package:preview
+```
+
+The output is written to `release/QuickPreset Preview.app` and `release/QuickPreset-macOS-Preview.zip`. Open the app directly, or unzip the archive first. Keep the preview app open while using it and quit it from the Dock to stop its local server. It uses the macOS Python 3 runtime at `/usr/bin/python3`.
+
+Working in the browser and Mac preview:
 
 - Open JPEG, PNG, and WebP files
 - Apply eight built-in looks

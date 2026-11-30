@@ -28,4 +28,5 @@ audit-report.json
 playwright-report/
 test-results/
 fixtures/
+release/
 src-tauri/target/
