@@ -2,17 +2,19 @@
 
 ## Current prototype and production direction
 
-The current prototype uses a Swift/WebKit macOS application around the React and TypeScript interface. A small Python helper serves the production web assets on a loopback-only local port. The native shell provides open/save panels, application-local preset persistence, and window lifecycle management. Normal use requires neither Terminal nor Node.js.
+The current prototype uses a Swift/WebKit macOS application around the React and TypeScript interface. A small Python helper serves the production web assets on a loopback-only local port. The native shell provides open/save panels, application-local preset persistence, window lifecycle management, and access to the bundled LibRaw decoder. Normal use requires neither Terminal nor Node.js.
 
 Tauri remains the intended production shell for macOS and Windows. Its Rust layer is the planned home for native file access, persistent settings, CPU-intensive decoding, and packaging. The interface and preset schema are shared so the later browser version can reuse them.
 
-Tauri and WebKit behavior can differ by platform. Windows and macOS rendering, file dialogs, image export, and shutdown behavior must all be tested independently.
+Tauri and WebKit behavior can differ by platform. Windows and macOS rendering, file dialogs, RAW decoding, image export, and shutdown behavior must all be tested independently. The current LibRaw integration does not implement Windows or browser RAW support.
 
 ## Prototype modules
 
 ### Interface
 
 Owns workspace state, accessible controls, transitions, dialogs, drag and drop, comparison, filmstrip selection, synchronization, and user feedback. Controls operate on serializable `EditorSettings` and `Preset` objects rather than directly mutating source files.
+
+CR2 and CR3 inputs are routed to the native decoder only when the Mac endpoint is available. The interface preserves the RAW filename and original byte size, displays decoding status, and loads the resulting full-resolution PNG into the same editor used by standard images. The browser path reports an explicit Mac-only RAW limitation.
 
 ### Preset schema and I/O
 
@@ -32,21 +34,23 @@ The histogram samples the edited image into 64 RGB bins at a maximum analysis si
 
 Export uses Canvas 2D for source decode/encode and explicit CPU pixel processing for brightness, contrast, saturation, sepia, and hue rotation. This avoids a WebKit issue where Canvas filter state could affect the preview but be omitted from native JPEG export. A 256-entry lookup table applies the tone curve after basic adjustments and before LUT processing.
 
-Single export writes a full-resolution JPEG. Batch export renders each loaded photo and packages named JPEGs into a ZIP. Browser tests verify dimensions, changed output pixels, stable preview layers during pointer dragging, and tone-curve export changes. The production path will render in tiles, enforce memory limits, apply orientation once, and use a shared color-managed parameter implementation.
+Single export writes a full-resolution JPEG. Batch export renders each loaded photo and packages named JPEGs into a ZIP. Decoded RAW pixels use this same path, so adjustments and full-resolution JPEG export work without modifying the source RAW. Browser tests verify dimensions, changed output pixels, stable preview layers during pointer dragging, and tone-curve export changes. Native Canon testing separately verifies a 6024 × 4020 CR3 export and changed pixels relative to the unedited LibRaw decode. The production path will render in tiles, enforce tighter memory limits, apply orientation once, and use a shared color-managed parameter implementation.
 
 ### Native application shell and helper
 
 The Swift application owns a `WKWebView`, native open/save panels, native preset storage, and app termination. It injects stored presets into the page and receives preset updates through a WebKit message handler.
 
-The Python helper serves only the bundled web assets over loopback. It shuts down when its parent application exits. A lifecycle test starts an orphaned helper and confirms that both the process and its loopback port close.
+The Python helper serves only the bundled web assets over loopback and exposes `GET /api/raw-status` and `POST /api/decode-raw`. The decode endpoint checks the request origin, accepts at most 150 MB, applies a 120-second decoder timeout, and bounds decoded output. It returns PNG pixels with Base64-encoded JSON camera metadata in a response header. The helper shuts down when its parent application exits. A lifecycle test starts an orphaned helper and confirms that both the process and its loopback port close.
 
-### Future native image adapter
+### Native RAW decoder
 
-A platform interface will expose open, decode, metadata, save, and cancel operations. Browser and Tauri implementations can differ while the interface remains shared. Native code must return structured errors for unsupported camera models and compression modes.
+`native/raw/quickpreset_raw_decoder.cpp` is a small C++17 adapter around a project-local static LibRaw 0.22.3 build. `scripts/build_raw_decoder.py` downloads the pinned release, verifies its SHA-256, and builds it without Homebrew or system installation.
 
-### Future RAW decoder
+The decoder reads RAW bytes from standard input and calls `open_buffer`, `unpack`, `dcraw_process`, and `dcraw_make_mem_image`. It uses camera white balance, 8-bit RGB, and sRGB. It writes full-resolution P6 PPM to standard output and structured decoder/camera metadata to standard error. It does not use half-size decoding or substitute an embedded preview.
 
-LibRaw is the leading candidate because its supported-camera list covers Canon, Fuji, Sony, Nikon, and many other manufacturers when built with the required features. Integration is not implemented. Decoder version and compile options are part of every support test because an extension alone does not establish support.
+`scripts/raw_image_codec.py` performs strict P6 parsing and dependency-free PNG encoding with the system Python runtime. Corrupt input, unsupported pixel layouts, inconsistent output sizes, and images over 120 MP are rejected. The first version keeps several full-resolution representations in memory at once, including RAW, PPM, PNG, browser image, and canvas buffers. Tiled or streaming decode is future production work.
+
+Windows decoder packaging and a browser WASM decoder are separate, unimplemented projects. Fuji and Sony files must not be added to the support contract until representative samples pass this same pipeline.
 
 References:
 
@@ -64,10 +68,11 @@ Test RAW/JPEG pairs stay in the ignored `fixtures/` directory by default. Only s
 
 - Use native scoped file access rather than broad filesystem permission.
 - Bind the helper only to loopback and shut it down with the app.
+- Restrict decoder requests by origin, input size, execution time, pixel count, and output size.
 - Treat metadata, LUTs, presets, and decoder input as untrusted.
 - Do not overwrite source files.
 - Do not silently upload photos or presets.
-- Keep dependency and native decoder updates visible in support documentation.
+- Keep dependency and native decoder updates visible in support documentation and bundled notices.
 - Add content security policy restrictions and signed packaging before public distribution.
 
 ## Production build prerequisites

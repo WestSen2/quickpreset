@@ -1,4 +1,40 @@
-# RAW support concerns and sample checklist
+# RAW implementation, format concerns, and sample checklist
+
+## Current implementation
+
+The Mac desktop app decodes CR2 and CR3 through a bundled LibRaw 0.22.3 executable. Decoding uses the actual full-resolution RAW data, camera white balance, 8-bit RGB, and sRGB. It does not use half-size decoding or substitute an embedded JPEG preview. The decoded pixels feed the existing presets, adjustments, histogram, tone curve, and full-resolution JPEG export.
+
+This support is Mac-only. Browser and Windows RAW decoding are not implemented. Original RAW files are never modified.
+
+Build and test the decoder with:
+
+```bash
+/usr/bin/python3 scripts/build_raw_decoder.py
+/usr/bin/python3 scripts/test_raw_decoder.py
+```
+
+The build script downloads the pinned LibRaw source, verifies its SHA-256, and builds locally without Homebrew. See [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) for licensing and bundled notice locations.
+
+### Verified Canon samples
+
+| Camera | Format | Decoded dimensions | LibRaw orientation value | Verification |
+| --- | --- | ---: | ---: | --- |
+| Canon EOS M50 | CR3 | 6024 × 4020 | 0 | Direct decode, loopback API, packaged-app preview, exposure and tone-curve edit, full-resolution JPEG export |
+| Canon EOS 6D | CR2 | 3670 × 5496 | 5 | Direct decode and packaged-app portrait preview |
+| Canon EOS 60D | CR2 | 5202 × 3464 | 0 | Direct decode and visual inspection |
+| Canon EOS 60D | CR2 | 3464 × 5202 | 5 | Direct decode and visual inspection |
+
+The native M50 export was 6024 × 4020. Its pixels differed measurably from the unedited decode, and the resized export was visually coherent. The 6D CR2 opened in the packaged app at the expected portrait dimensions with a visible preview. All four direct decodes were visually inspected.
+
+There are no matching straight-out-of-camera JPEG references in the current test kit. These checks establish decoding, orientation, editing, and export, not exact Canon JPEG color or tone parity.
+
+### Current limits
+
+- The decoder accepts at most 150 MB and rejects output over 120 MP.
+- The first version is memory-intensive because source RAW, PPM, PNG, browser image, and canvas buffers can coexist.
+- The current decode settings are not a camera manufacturer's complete rendering pipeline.
+- Other Canon models, CRAW, Dual Pixel RAW, new firmware, and compression variants need separate tests.
+- Fuji RAF and Sony ARW are not supported claims until real samples pass the pipeline.
 
 ## The extension is not the support contract
 
@@ -16,10 +52,10 @@ Level 3 is not an initial promise. Paired JPEGs are references for comparison, n
 
 CR2 is older and generally has broader decoder coverage. CR3 uses a newer container and has multiple compression variants, including lossy CRAW on supported cameras. New camera models can require decoder updates even when an older CR3 file works. Dual Pixel RAW and other special modes need separate evaluation and are not assumed to work.
 
-Needed from the owner:
+Needed for broader Canon verification:
 
 - Exact camera model for each file
-- One original CR2 and one original CR3 where available
+- Original CR2 and CR3 samples across the compression modes actually used
 - The matching out-of-camera JPEG from the same frame
 - Compression setting: standard RAW, CRAW, or another mode
 - Note if Dual Pixel RAW or a special camera mode was enabled
@@ -88,7 +124,7 @@ For each supported combination, record:
 - Camera and firmware
 - File extension and compression
 - Decoder version and build options
-- Embedded preview success
+- Embedded preview success, if that optional path is added
 - Full RAW decode success
 - Dimensions and orientation
 - Export success and memory use

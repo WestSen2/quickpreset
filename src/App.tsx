@@ -8,7 +8,7 @@ import { Histogram } from '@/components/Histogram'
 import { ImportPresetDialog, ManagePresetDialog, SavePresetDialog } from '@/components/PresetDialogs'
 import { SliderControl } from '@/components/SliderControl'
 import { ToneCurve } from '@/components/ToneCurve'
-import { createLutPreview, downloadBlob, exportEditedImage, exportEditedImages, formatBytes, loadImageFile } from '@/lib/image'
+import { createLutPreview, downloadBlob, exportEditedImage, exportEditedImages, formatBytes, isRawImageFile, loadImageFile } from '@/lib/image'
 import { BUILT_IN_PRESETS, createPresetFromSettings, DEFAULT_CURVE, DEFAULT_SETTINGS, getFilter, getPreset } from '@/lib/presets'
 import { loadPersonalPresets, parsePresetImport, presetFilePayload, savePersonalPresets } from '@/lib/presetIO'
 import type { EditorSettings, LoadedImage, Preset } from '@/types/editor'
@@ -34,6 +34,7 @@ export default function App() {
   const [comparing, setComparing] = useState(false)
   const [dragging, setDragging] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [loadingRaw, setLoadingRaw] = useState(false)
   const [exportOpen, setExportOpen] = useState(false)
   const [exporting, setExporting] = useState(false)
   const [saveOpen, setSaveOpen] = useState(false)
@@ -125,6 +126,7 @@ export default function App() {
     const failures: string[] = []
     try {
       for (const file of files) {
+        setLoadingRaw(isRawImageFile(file))
         try {
           loaded.push(await loadImageFile(file))
         } catch (caught) {
@@ -142,6 +144,7 @@ export default function App() {
       }
       if (failures.length) setError(failures.join(' '))
     } finally {
+      setLoadingRaw(false)
       setLoading(false)
     }
   }
@@ -289,7 +292,7 @@ export default function App() {
 
   return (
     <motion.div className="app-shell" initial={{ opacity: 0, scale: 0.995 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.22, ease: 'easeOut' }}>
-      <input ref={inputRef} className="visually-hidden" type="file" multiple accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onChange={onInputChange} />
+      <input ref={inputRef} className="visually-hidden" type="file" multiple accept=".jpg,.jpeg,.png,.webp,.cr2,.cr3,image/jpeg,image/png,image/webp,image/x-canon-cr2,image/x-canon-cr3" onChange={onInputChange} />
       <svg className="filter-definitions" aria-hidden="true">
         <defs>{images.map((item) => {
           const itemCurve = (settingsByImage[item.id] ?? DEFAULT_SETTINGS).curve
@@ -348,7 +351,7 @@ export default function App() {
 
         <section className="editor-stage" aria-label="Photo editor">
           <div className="stage-toolbar">
-            <div className="file-heading"><strong>{image?.name ?? 'No photo open'}</strong><span>{image ? `${image.width} × ${image.height}` : 'Drop in JPEG, PNG, or WebP photos'}</span></div>
+            <div className="file-heading"><strong>{image?.name ?? 'No photo open'}</strong><span title={image?.decoder}>{image ? `${image.width} × ${image.height}${image.sourceFormat ? ' · Decoded RAW' : ''}` : 'Drop in JPEG, PNG, WebP, or RAW photos'}</span></div>
             <button className={`compare-button ${comparing ? 'active' : ''}`} disabled={!image} aria-pressed={comparing} title="Hold to see the original (Space)" onPointerDown={() => setComparing(true)} onPointerUp={stopComparing} onPointerCancel={stopComparing} onPointerLeave={stopComparing} onKeyDown={onCompareKeyDown} onKeyUp={stopComparing} onBlur={stopComparing}><Eye size={16} />{comparing ? 'Original' : 'Hold to compare'}</button>
           </div>
 
@@ -368,8 +371,8 @@ export default function App() {
                 <span className="empty-icon"><ImagePlus size={30} strokeWidth={1.5} /></span>
                 <h1>Start with a photo</h1>
                 <p>Drop images here or choose them from your computer. Your original files stay exactly as they are.</p>
-                <button className="button primary-button empty-open" onClick={openPicker} disabled={loading}><FolderOpen size={18} />{loading ? 'Opening…' : 'Choose a photo'}</button>
-                <span className="empty-formats">JPEG · PNG · WebP · Multiple photos</span>
+                <button className="button primary-button empty-open" onClick={openPicker} disabled={loading}><FolderOpen size={18} />{loadingRaw ? 'Decoding RAW…' : loading ? 'Opening…' : 'Choose a photo'}</button>
+                <span className="empty-formats">JPEG · PNG · WebP · CR2/CR3 in Mac app · Multiple photos</span>
               </motion.div>
             )}
             <AnimatePresence>{dragging && <motion.div className="drop-overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.14 }}><ImagePlus size={30} /><strong>Drop to add photos</strong></motion.div>}</AnimatePresence>
@@ -399,7 +402,7 @@ export default function App() {
             </div>
           </div>}
 
-          <div className="status-bar"><span><span className={`status-dot ${image ? 'ready' : ''}`} />{loading ? 'Reading images…' : lutProcessing ? 'Rendering 3D LUT…' : exporting ? 'Rendering full-resolution export…' : image ? 'Ready' : 'Waiting for a photo'}</span><span>{image ? `${formatBytes(image.size)} · ${images.length} open` : 'Local processing only'}</span></div>
+          <div className="status-bar"><span><span className={`status-dot ${image ? 'ready' : ''}`} />{loadingRaw ? 'Decoding RAW with LibRaw…' : loading ? 'Reading images…' : lutProcessing ? 'Rendering 3D LUT…' : exporting ? 'Rendering full-resolution export…' : image ? 'Ready' : 'Waiting for a photo'}</span><span>{image ? `${formatBytes(image.size)} · ${images.length} open` : 'Local processing only'}</span></div>
         </section>
 
         <aside className="panel adjustment-panel" aria-label="Image adjustments">

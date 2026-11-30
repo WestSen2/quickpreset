@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a native-window macOS QuickPreset prototype."""
+"""Build a native-window macOS QuickPreset prototype with bundled RAW decoding."""
 
 from pathlib import Path
 import plistlib
@@ -19,6 +19,7 @@ ZIP = RELEASE / "QuickPreset-macOS-Prototype.zip"
 
 
 def main():
+    subprocess.run(["/usr/bin/python3", "scripts/build_raw_decoder.py"], cwd=ROOT, check=True)
     subprocess.run(["npm", "run", "build"], cwd=ROOT, check=True)
 
     if APP.exists():
@@ -29,6 +30,16 @@ def main():
     shutil.copytree(ROOT / "dist", RESOURCES / "web")
     launcher = RESOURCES / "macos_preview_launcher.py"
     shutil.copy2(ROOT / "scripts" / "macos_preview_launcher.py", launcher)
+    shutil.copy2(ROOT / "scripts" / "raw_image_codec.py", RESOURCES / "raw_image_codec.py")
+    shutil.copy2(ROOT / "build" / "bin" / "quickpreset-raw-decoder", RESOURCES / "quickpreset-raw-decoder")
+
+    notices = RESOURCES / "licenses" / "libraw"
+    notices.mkdir(parents=True)
+    libraw_source = ROOT / "build" / "deps" / "LibRaw-0.22.3"
+    for filename in ["LICENSE.LGPL", "LICENSE.CDDL", "COPYRIGHT"]:
+        shutil.copy2(libraw_source / filename, notices / filename)
+    if (ROOT / "THIRD_PARTY_NOTICES.md").is_file():
+        shutil.copy2(ROOT / "THIRD_PARTY_NOTICES.md", RESOURCES / "THIRD_PARTY_NOTICES.md")
 
     subprocess.run([
         "swiftc",
@@ -46,8 +57,8 @@ def main():
         "CFBundleIdentifier": "com.westsen2.quickpreset.prototype",
         "CFBundleExecutable": "QuickPreset",
         "CFBundlePackageType": "APPL",
-        "CFBundleShortVersionString": "0.2.0",
-        "CFBundleVersion": "0.2.0",
+        "CFBundleShortVersionString": "0.3.0",
+        "CFBundleVersion": "0.3.0",
         "LSMinimumSystemVersion": "11.0",
         "NSHighResolutionCapable": True,
     }

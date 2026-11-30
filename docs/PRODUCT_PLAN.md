@@ -6,7 +6,7 @@ QuickPreset should make a photo look better in a few seconds without making the 
 
 The original image is always preserved. Every edit is represented by parameters that can be reset, saved as a preset, and rendered again at export size.
 
-The current milestone is a functional Mac desktop prototype. Its preset-management and batch-editing scope is mapped against the reviewed Evoto preset editor reference in [EVOTO_PARITY.md](EVOTO_PARITY.md). The prototype uses a native Swift/WebKit shell for rapid validation; Tauri remains the cross-platform production path for Windows and macOS.
+The current milestone is a functional Mac desktop prototype with initial Canon CR2/CR3 support. Its preset-management and batch-editing scope is mapped against the reviewed Evoto preset editor reference in [EVOTO_PARITY.md](EVOTO_PARITY.md). The prototype uses a native Swift/WebKit shell for rapid validation; Tauri remains the cross-platform production path for Windows and macOS.
 
 ## Experience principles
 
@@ -48,19 +48,20 @@ These names describe starting points, not exact reproductions of camera film sim
 - Native Swift/WebKit window with open/save dialogs
 - Sixteen built-in presets with search and categories
 - JPEG, PNG, and WebP input
-- Basic adjustments, comparison, and full-resolution JPEG export
+- Canon CR2/CR3 full-resolution decoding through bundled LibRaw 0.22.3
+- Basic adjustments, comparison, and full-resolution JPEG export for standard images and decoded Canon RAW
 - Stable slider rendering without photo-layer remounts or dark crossfade flashes
 - Live RGB histogram and five-point RGB tone curve with preview and export support
 - Personal preset creation, management, persistence, import/export, and offline sharing
 - Basic XMP mapping and functional 3D CUBE LUT import
 - Multi-photo filmstrip, independent settings, sync to all, and batch ZIP export
 - Motion system, keyboard operation, and reduced-motion behavior
-- Browser and native image-workflow verification
+- Browser, decoder, and native image-workflow verification
 
 ### 2. Cross-platform production foundation
 
 - Move the validated interface and native bridge to Tauri
-- Real Windows development and packaged builds
+- Real Windows development and packaged builds, including a separately tested LibRaw decoder build
 - Installer, file associations, and application settings
 - Edit history and non-destructive project storage
 - Structured crash/error reporting and recovery
@@ -75,14 +76,15 @@ These names describe starting points, not exact reproductions of camera film sim
 - Metadata orientation and explicit keep/strip export options
 - Broader, versioned XMP compatibility
 
-### 4. Camera RAW
+### 4. Camera RAW expansion
 
-- Decoder integration behind a platform-independent interface
-- Embedded-preview loading for speed where reliable
-- Full RAW rendering for export
-- Camera/model/compression support matrix generated from real tests
-- Paired RAW/JPEG regression fixtures with explicit usage permission
-- Canon CR2/CR3 first, then Fuji RAF, Sony ARW, and other requested formats
+- Reduce memory use with tiled or streaming decode and export
+- Add optional embedded-preview loading for speed without replacing full RAW export
+- Generate a camera/model/compression support matrix from real tests
+- Collect paired RAW/JPEG regression fixtures with explicit usage permission
+- Test CRAW, Dual Pixel RAW, and additional Canon models independently
+- Add Fuji RAF, Sony ARW, and other requested formats only after sample verification
+- Evaluate browser RAW decoding separately; no browser or Windows support is implied by the Mac decoder
 
 ### 5. Website adaptation
 
@@ -96,7 +98,7 @@ These names describe starting points, not exact reproductions of camera film sim
 - Repeated real Windows and macOS testing
 - Installer packaging and update strategy
 - Icons, onboarding, error recovery, and accessibility audit
-- Performance validation on representative large photo sets
+- Performance validation on representative large photo sets and high-resolution RAW files
 - Code signing and distribution only when public release is approved
 
 ## Deliberately deferred
@@ -105,4 +107,4 @@ AI retouching, healing, layers, local masks, cloud sync, lens profiles, advanced
 
 ## Verification baseline
 
-The busiest standard view should remain responsive at 60 fps on a typical development machine. Interface transitions should stay below 300 ms, sliders must update without waiting for animation, and large-image decode/export work must not block controls. Tests include keyboard navigation, reduced motion, failed decodes, cancelled dialogs, repeated file opens, original-file preservation, export dimensions, changed output pixels, preset persistence, CUBE processing, and helper shutdown. Performance targets for production still require measurement on the user's Windows machine.
+The busiest standard view should remain responsive at 60 fps on a typical development machine. Interface transitions should stay below 300 ms, sliders must update without waiting for animation, and large-image decode/export work must not block controls. Tests include keyboard navigation, reduced motion, failed decodes, cancelled dialogs, repeated file opens, original-file preservation, export dimensions, changed output pixels, preset persistence, CUBE processing, real Canon CR2/CR3 decoding, native CR3 edit/export, and helper shutdown. Performance targets for production still require measurement on the user's Windows machine and with larger RAW batches.

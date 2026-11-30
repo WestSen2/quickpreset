@@ -27,7 +27,7 @@ The reference page describes preset editing through four capabilities. QuickPres
 - Offline share codes can be copied and imported on another installation.
 - Browser and native image tests verify standard-image editing and exports.
 - The live histogram and five-point RGB tone curve respond to edits and affect full-resolution export. This is not full Adobe per-channel or parametric curve parity.
-- CR2 and CR3 remain documented as decoder work, not falsely presented as working RAW support.
+- Canon CR2 and CR3 decode through LibRaw in the Mac app and use the existing adjustment and export workflow. Browser and Windows RAW support remain explicitly unimplemented.
 
 ## Verification results
 
@@ -35,13 +35,16 @@ Verified on the Mac prototype:
 
 - Production build and lint passed.
 - All 10 Playwright browser integration tests passed.
+- All six native RAW decoder and loopback API tests passed with the local Canon sample set.
 - Tests found no browser console errors, page errors, or 404 responses.
 - Pointer-drag regression coverage confirmed that slider and curve edits preserve the photo layer instead of flashing against the dark workspace.
 - Histogram and tone-curve checks covered visible preview changes, preset reuse, and changed exported pixels.
 - Standard JPEG export had the original 1200 × 800 dimensions and measurably changed pixels after applying a preset.
 - CUBE import changed both preview and exported pixels.
 - Multi-photo export produced correctly named JPEGs at 1200 × 800, 640 × 480, and 320 × 240 inside the ZIP.
-- A real Canon EOS M50 CR3 sample was rejected clearly as unsupported. CR2 rejection was tested with a synthetic unsupported-file input; neither result implies RAW decoding.
+- Canon EOS M50 CR3 decoded at 6024 × 4020. The packaged app applied exposure and tone-curve edits and exported a coherent full-resolution JPEG whose pixels differed measurably from the unedited decode.
+- Canon EOS 6D CR2 opened in the packaged app at 3670 × 5496 with a correct portrait preview. Two Canon EOS 60D CR2 samples also decoded at their expected landscape and portrait dimensions.
+- No matching in-camera JPEG references were available, so exact camera JPEG parity is not claimed.
 - Native open/save dialogs opened JPEG and WebP samples and exported edited JPEGs, including a 320 × 240 curve-adjusted WebP export.
 - A CUBE file was selected and imported through the native Open panel.
 - A uniquely named personal preset survived a full application restart and was deleted through the UI afterward.

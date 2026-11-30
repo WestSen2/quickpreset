@@ -41,6 +41,10 @@ export interface LoadedImage {
   height: number
   size: number
   element: HTMLImageElement
+  sourceFormat?: 'cr2' | 'cr3'
+  decoder?: string
+  cameraMake?: string
+  cameraModel?: string
 }
 
 export interface NativeSaveResult {

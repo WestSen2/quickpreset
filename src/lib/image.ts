@@ -3,25 +3,79 @@ import { getPreset, resolveRecipe } from '@/lib/presets'
 import type { EditorSettings, FilterRecipe, LoadedImage, LutData, NativeSaveResult, Preset } from '@/types/editor'
 
 const SUPPORTED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp']
+const RAW_EXTENSIONS = ['cr2', 'cr3'] as const
 const MAX_FILE_SIZE = 150 * 1024 * 1024
 const nativeSaves = new Map<string, { resolve: () => void; reject: (error: Error) => void }>()
 
+type RawFormat = typeof RAW_EXTENSIONS[number]
+interface RawMetadata {
+  decoder?: string
+  make?: string
+  model?: string
+}
+
+export const isRawImageFile = (file: File) => RAW_EXTENSIONS.some((extension) => file.name.toLowerCase().endsWith(`.${extension}`))
+
+function readRawMetadata(encoded: string | null): RawMetadata {
+  if (!encoded) return {}
+  try {
+    const binary = atob(encoded)
+    const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0))
+    return JSON.parse(new TextDecoder().decode(bytes)) as RawMetadata
+  } catch {
+    return {}
+  }
+}
+
+async function decodeNativeRaw(file: File) {
+  let response: Response
+  try {
+    response = await fetch('/api/decode-raw', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: file,
+    })
+  } catch {
+    throw new Error('The Mac RAW decoder is unavailable. Restart or rebuild QuickPreset.')
+  }
+  if (!response.ok) {
+    const message = (await response.text()).trim()
+    throw new Error(message || 'LibRaw could not decode this RAW file.')
+  }
+  return {
+    blob: await response.blob(),
+    metadata: readRawMetadata(response.headers.get('X-QuickPreset-Raw-Metadata')),
+  }
+}
+
 export async function loadImageFile(file: File): Promise<LoadedImage> {
   const extension = file.name.split('.').pop()?.toLowerCase() ?? ''
-  if (!SUPPORTED_EXTENSIONS.includes(extension)) {
-    throw new Error('This prototype supports JPEG, PNG, and WebP. Canon CR2/CR3 samples are reserved for the native RAW decoder milestone.')
+  const rawFormat = RAW_EXTENSIONS.find((format) => format === extension)
+  if (!SUPPORTED_EXTENSIONS.includes(extension) && !rawFormat) {
+    throw new Error('This file type is not supported. Choose JPEG, PNG, WebP, CR2, or CR3.')
   }
   if (file.size > MAX_FILE_SIZE) {
     throw new Error('This image is over 150 MB. Choose a smaller file for the prototype.')
   }
+  if (rawFormat && !window.webkit?.messageHandlers?.quickPresetSave) {
+    throw new Error('CR2 and CR3 decoding is currently available in the Mac desktop app. Browser decoding is not implemented.')
+  }
 
-  const url = URL.createObjectURL(file)
+  let source: Blob = file
+  let metadata: RawMetadata = {}
+  if (rawFormat) {
+    const decoded = await decodeNativeRaw(file)
+    source = decoded.blob
+    metadata = decoded.metadata
+  }
+
+  const url = URL.createObjectURL(source)
   const element = new Image()
 
   try {
     await new Promise<void>((resolve, reject) => {
       element.onload = () => resolve()
-      element.onerror = () => reject(new Error('The image could not be decoded. Try another file.'))
+      element.onerror = () => reject(new Error(rawFormat ? 'LibRaw returned an image the editor could not open.' : 'The image could not be decoded. Try another file.'))
       element.src = url
     })
   } catch (error) {
@@ -37,6 +91,12 @@ export async function loadImageFile(file: File): Promise<LoadedImage> {
     height: element.naturalHeight,
     size: file.size,
     element,
+    ...(rawFormat ? {
+      sourceFormat: rawFormat as RawFormat,
+      decoder: metadata.decoder ?? 'LibRaw 0.22.3',
+      cameraMake: metadata.make,
+      cameraModel: metadata.model,
+    } : {}),
   }
 }
 

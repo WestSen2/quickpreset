@@ -275,13 +275,13 @@ test('multiple formats retain settings, sync, and export named full-resolution J
   }
 })
 
-test('CR2 and CR3 are rejected honestly', async ({ page }) => {
+test('CR2 and CR3 explain that browser decoding is unavailable', async ({ page }) => {
   await page.goto('/')
   const chooser = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: 'Choose a photo' }).click()
   await (await chooser).setFiles(rawInput)
-  await expect(page.getByRole('alert')).toContainText('This prototype supports JPEG, PNG, and WebP')
-  await expect(page.getByRole('alert')).toContainText('CR2/CR3')
+  await expect(page.getByRole('alert')).toContainText('CR2 and CR3 decoding is currently available in the Mac desktop app')
+  await expect(page.getByRole('alert')).toContainText('Browser decoding is not implemented')
   await expect(page.getByRole('heading', { name: 'Start with a photo' })).toBeVisible()
 
   const secondChooser = page.waitForEvent('filechooser')
