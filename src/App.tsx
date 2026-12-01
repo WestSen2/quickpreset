@@ -372,7 +372,7 @@ export default function App() {
                 <h1>Start with a photo</h1>
                 <p>Drop images here or choose them from your computer. Your original files stay exactly as they are.</p>
                 <button className="button primary-button empty-open" onClick={openPicker} disabled={loading}><FolderOpen size={18} />{loadingRaw ? 'Decoding RAW…' : loading ? 'Opening…' : 'Choose a photo'}</button>
-                <span className="empty-formats">JPEG · PNG · WebP · CR2/CR3 in Mac app · Multiple photos</span>
+                <span className="empty-formats">JPEG · PNG · WebP · CR2/CR3 in desktop app · Multiple photos</span>
               </motion.div>
             )}
             <AnimatePresence>{dragging && <motion.div className="drop-overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.14 }}><ImagePlus size={30} /><strong>Drop to add photos</strong></motion.div>}</AnimatePresence>

@@ -2,18 +2,25 @@
 
 ## Current implementation
 
-The Mac desktop app decodes CR2 and CR3 through a bundled LibRaw 0.22.3 executable. Decoding uses the actual full-resolution RAW data, camera white balance, 8-bit RGB, and sRGB. It does not use half-size decoding or substitute an embedded JPEG preview. The decoded pixels feed the existing presets, adjustments, histogram, tone curve, and full-resolution JPEG export.
+The Mac desktop app decodes CR2 and CR3 through a bundled LibRaw 0.22.3 executable. The Windows x64 desktop app links the same decoder into its native C++ process and returns PNG through its loopback API. Both paths use the actual full-resolution RAW data, camera white balance, 8-bit RGB, and sRGB. They do not use half-size decoding or substitute an embedded JPEG preview. The decoded pixels feed the existing presets, adjustments, histogram, tone curve, and full-resolution JPEG export.
 
-This support is Mac-only. Browser and Windows RAW decoding are not implemented. Original RAW files are never modified.
+Browser RAW decoding is not implemented. Original RAW files are never modified. Windows runtime verification is defined in `scripts/test_windows_runtime.py` and runs on `windows-latest`; physical Windows WebView2 GUI verification is a separate manual requirement.
 
-Build and test the decoder with:
+Build and test the Mac decoder with:
 
 ```bash
 /usr/bin/python3 scripts/build_raw_decoder.py
 /usr/bin/python3 scripts/test_raw_decoder.py
 ```
 
-The build script downloads the pinned LibRaw source, verifies its SHA-256, and builds locally without Homebrew. See [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) for licensing and bundled notice locations.
+Build and test the Windows decoder and package with:
+
+```bash
+python3 scripts/build_windows_preview.py
+python3 scripts/test_windows_runtime.py
+```
+
+The Windows runtime script requires a real Windows host. GitHub Actions runs it on `windows-latest` with public Canon samples; it does not exercise the interactive WebView2 GUI. Both build scripts download pinned sources, verify SHA-256 checksums, and keep dependencies under ignored `build/`. See [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) for licensing and bundled notice locations.
 
 ### Verified Canon samples
 

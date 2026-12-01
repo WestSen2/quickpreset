@@ -63,6 +63,9 @@ export function loadPersonalPresets(): Preset[] {
 export function savePersonalPresets(presets: Preset[]) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(presets))
   window.webkit?.messageHandlers?.quickPresetStorage?.postMessage({ presets })
+  if (window.quickPresetStorage) {
+    void window.quickPresetStorage(JSON.stringify(presets)).catch(() => undefined)
+  }
 }
 
 export function presetFilePayload(preset: Preset) {

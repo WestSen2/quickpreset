@@ -71,6 +71,7 @@ def main():
             "-DNDEBUG",
             f"-I{SOURCE_DIR}",
             str(ROOT / "native" / "raw" / "quickpreset_raw_decoder.cpp"),
+            str(ROOT / "native" / "raw" / "raw_decoder.cpp"),
             str(LIBRARY),
             "-lz",
             "-lm",

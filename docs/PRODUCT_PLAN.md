@@ -2,11 +2,11 @@
 
 ## Product promise
 
-QuickPreset should make a photo look better in a few seconds without making the user learn a professional editing suite. The desktop app comes first, followed by Windows support and a website that reuse the interface and editing model.
+QuickPreset should make a photo look better in a few seconds without making the user learn a professional editing suite. The desktop apps come first, followed by a website that reuses the interface and editing model.
 
 The original image is always preserved. Every edit is represented by parameters that can be reset, saved as a preset, and rendered again at export size.
 
-The current milestone is a functional Mac desktop prototype with initial Canon CR2/CR3 support. Its preset-management and batch-editing scope is mapped against the reviewed Evoto preset editor reference in [EVOTO_PARITY.md](EVOTO_PARITY.md). The prototype uses a native Swift/WebKit shell for rapid validation; Tauri remains the cross-platform production path for Windows and macOS.
+The current milestone includes functional Mac and Windows x64 desktop prototypes with Canon CR2/CR3 support. Their preset-management and batch-editing scope is mapped against the reviewed Evoto preset editor reference in [EVOTO_PARITY.md](EVOTO_PARITY.md). Mac uses Swift/WebKit for rapid validation; Windows uses native C++/WebView2. Tauri remains the cross-platform production path.
 
 ## Experience principles
 
@@ -58,16 +58,27 @@ These names describe starting points, not exact reproductions of camera film sim
 - Motion system, keyboard operation, and reduced-motion behavior
 - Browser, decoder, and native image-workflow verification
 
-### 2. Cross-platform production foundation
+### 2. Windows x64 prototype: implemented, runtime verification gated by CI and user machine
+
+- Native WebView2 window with persistent `%LOCALAPPDATA%\QuickPreset` data
+- Double-click unsigned ZIP package with no Python, Node.js, .NET, or LibRaw installation requirement
+- Static Windows LibRaw and zlib builds from pinned, checksum-verified sources
+- Shared full-resolution CR2/CR3 decoding with binary-safe standalone decoder diagnostics
+- Loopback-only asset server and PNG API with origin, traversal, size, pixel, and timeout safeguards
+- Native save dialog, atomic export writes, and persistent personal presets
+- PE architecture/import inspection and package integrity checks on the build host
+- Real Windows CR2/CR3 CLI and API tests through GitHub Actions
+- Manual WebView2 UI, save-dialog, preset-restart, and SmartScreen validation on the user's Windows machine
+
+### 3. Cross-platform production foundation
 
 - Move the validated interface and native bridge to Tauri
-- Real Windows development and packaged builds, including a separately tested LibRaw decoder build
 - Installer, file associations, and application settings
 - Edit history and non-destructive project storage
 - Structured crash/error reporting and recovery
 - Signed distribution only if public release is approved
 
-### 3. Editing engine
+### 4. Editing engine
 
 - WebGL or native GPU preview pipeline
 - Tiled full-resolution rendering and bounded memory use
@@ -76,7 +87,7 @@ These names describe starting points, not exact reproductions of camera film sim
 - Metadata orientation and explicit keep/strip export options
 - Broader, versioned XMP compatibility
 
-### 4. Camera RAW expansion
+### 5. Camera RAW expansion
 
 - Reduce memory use with tiled or streaming decode and export
 - Add optional embedded-preview loading for speed without replacing full RAW export
@@ -84,16 +95,16 @@ These names describe starting points, not exact reproductions of camera film sim
 - Collect paired RAW/JPEG regression fixtures with explicit usage permission
 - Test CRAW, Dual Pixel RAW, and additional Canon models independently
 - Add Fuji RAF, Sony ARW, and other requested formats only after sample verification
-- Evaluate browser RAW decoding separately; no browser or Windows support is implied by the Mac decoder
+- Evaluate browser RAW decoding separately; desktop support does not imply browser support
 
-### 5. Website adaptation
+### 6. Website adaptation
 
 - Standard image support first
 - Installable PWA evaluation
 - Clearly marked format and memory limitations
 - No assumption that browser RAW support matches desktop support
 
-### 6. Release preparation
+### 7. Release preparation
 
 - Repeated real Windows and macOS testing
 - Installer packaging and update strategy
@@ -107,4 +118,4 @@ AI retouching, healing, layers, local masks, cloud sync, lens profiles, advanced
 
 ## Verification baseline
 
-The busiest standard view should remain responsive at 60 fps on a typical development machine. Interface transitions should stay below 300 ms, sliders must update without waiting for animation, and large-image decode/export work must not block controls. Tests include keyboard navigation, reduced motion, failed decodes, cancelled dialogs, repeated file opens, original-file preservation, export dimensions, changed output pixels, preset persistence, CUBE processing, real Canon CR2/CR3 decoding, native CR3 edit/export, and helper shutdown. Performance targets for production still require measurement on the user's Windows machine and with larger RAW batches.
+The busiest standard view should remain responsive at 60 fps on a typical development machine. Interface transitions should stay below 300 ms, sliders must update without waiting for animation, and large-image decode/export work must not block controls. Tests include keyboard navigation, reduced motion, failed decodes, original-file preservation, export dimensions, changed output pixels, preset persistence, CUBE processing, real Canon CR2/CR3 decoding, native CR3 edit/export, and helper shutdown. Windows adds real CLI/API tests, binary stream validation, and local request security checks. GUI responsiveness, cancelled dialogs, repeated opens, and preset restart persistence still require measurement on the user's Windows machine and with larger RAW batches.

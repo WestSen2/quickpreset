@@ -1,12 +1,12 @@
 # Architecture
 
-## Current prototype and production direction
+## Current prototypes and production direction
 
-The current prototype uses a Swift/WebKit macOS application around the React and TypeScript interface. A small Python helper serves the production web assets on a loopback-only local port. The native shell provides open/save panels, application-local preset persistence, window lifecycle management, and access to the bundled LibRaw decoder. Normal use requires neither Terminal nor Node.js.
+The Mac prototype uses Swift/WebKit around the React and TypeScript interface, with a Python loopback helper and a bundled LibRaw decoder. The Windows x64 prototype uses a native C++17 WebView2 shell, an in-process Winsock loopback server, and the same LibRaw decoder linked directly into `QuickPreset.exe`. Normal Windows use requires neither Terminal, Python, Node.js, .NET, nor a separate LibRaw installation.
 
 Tauri remains the intended production shell for macOS and Windows. Its Rust layer is the planned home for native file access, persistent settings, CPU-intensive decoding, and packaging. The interface and preset schema are shared so the later browser version can reuse them.
 
-Tauri and WebKit behavior can differ by platform. Windows and macOS rendering, file dialogs, RAW decoding, image export, and shutdown behavior must all be tested independently. The current LibRaw integration does not implement Windows or browser RAW support.
+WebKit and WebView2 behavior can differ by platform. Windows and macOS rendering, file dialogs, RAW decoding, image export, and shutdown behavior must all be tested independently. Browser RAW decoding remains unimplemented.
 
 ## Prototype modules
 
@@ -14,7 +14,7 @@ Tauri and WebKit behavior can differ by platform. Windows and macOS rendering, f
 
 Owns workspace state, accessible controls, transitions, dialogs, drag and drop, comparison, filmstrip selection, synchronization, and user feedback. Controls operate on serializable `EditorSettings` and `Preset` objects rather than directly mutating source files.
 
-CR2 and CR3 inputs are routed to the native decoder only when the Mac endpoint is available. The interface preserves the RAW filename and original byte size, displays decoding status, and loads the resulting full-resolution PNG into the same editor used by standard images. The browser path reports an explicit Mac-only RAW limitation.
+CR2 and CR3 inputs are routed to the native decoder when either desktop bridge is available. The interface preserves the RAW filename and original byte size, displays decoding status, and loads the resulting full-resolution PNG into the same editor used by standard images. The browser path reports an explicit desktop-only RAW limitation.
 
 ### Preset schema and I/O
 
@@ -34,23 +34,31 @@ The histogram samples the edited image into 64 RGB bins at a maximum analysis si
 
 Export uses Canvas 2D for source decode/encode and explicit CPU pixel processing for brightness, contrast, saturation, sepia, and hue rotation. This avoids a WebKit issue where Canvas filter state could affect the preview but be omitted from native JPEG export. A 256-entry lookup table applies the tone curve after basic adjustments and before LUT processing.
 
-Single export writes a full-resolution JPEG. Batch export renders each loaded photo and packages named JPEGs into a ZIP. Decoded RAW pixels use this same path, so adjustments and full-resolution JPEG export work without modifying the source RAW. Browser tests verify dimensions, changed output pixels, stable preview layers during pointer dragging, and tone-curve export changes. Native Canon testing separately verifies a 6024 × 4020 CR3 export and changed pixels relative to the unedited LibRaw decode. The production path will render in tiles, enforce tighter memory limits, apply orientation once, and use a shared color-managed parameter implementation.
+Single export writes a full-resolution JPEG. Batch export renders each loaded photo and packages named JPEGs into a ZIP. The Mac shell uses a WebKit message handler; the Windows shell exposes a Promise-based binding and `GetSaveFileNameW`. Both write through native save dialogs. Decoded RAW pixels use the same editor path, and originals are never modified.
 
-### Native application shell and helper
+### Mac application shell and helper
 
 The Swift application owns a `WKWebView`, native open/save panels, native preset storage, and app termination. It injects stored presets into the page and receives preset updates through a WebKit message handler.
 
-The Python helper serves only the bundled web assets over loopback and exposes `GET /api/raw-status` and `POST /api/decode-raw`. The decode endpoint checks the request origin, accepts at most 150 MB, applies a 120-second decoder timeout, and bounds decoded output. It returns PNG pixels with Base64-encoded JSON camera metadata in a response header. The helper shuts down when its parent application exits. A lifecycle test starts an orphaned helper and confirms that both the process and its loopback port close.
+The Python helper serves only the bundled web assets over loopback and exposes `GET /api/raw-status` and `POST /api/decode-raw`. The decode endpoint checks the request origin, accepts at most 150 MB, applies a 120-second decoder timeout, and bounds decoded output. It returns PNG pixels with Base64-encoded JSON camera metadata in a response header. The helper shuts down when its parent application exits.
 
-### Native RAW decoder
+### Windows application shell and server
 
-`native/raw/quickpreset_raw_decoder.cpp` is a small C++17 adapter around a project-local static LibRaw 0.22.3 build. `scripts/build_raw_decoder.py` downloads the pinned release, verifies its SHA-256, and builds it without Homebrew or system installation.
+`native/windows/QuickPresetApp.cpp` creates a 1440 × 900 WebView2 window with a 960 × 640 minimum. It loads the bundled `WebView2Loader.dll`, provides clear missing-runtime guidance, opens the normal WebView2 file picker, handles native saves, and injects stored presets before application scripts execute.
 
-The decoder reads RAW bytes from standard input and calls `open_buffer`, `unpack`, `dcraw_process`, and `dcraw_make_mem_image`. It uses camera white balance, 8-bit RGB, and sRGB. It writes full-resolution P6 PPM to standard output and structured decoder/camera metadata to standard error. It does not use half-size decoding or substitute an embedded preview.
+`native/windows/loopback_server.cpp` binds Winsock only to `127.0.0.1` on port 0. It serves traversal-safe bundled assets with MIME types and exposes the same status and decode endpoints as Mac. It enforces exact loopback Origin validation when supplied, a 150 MB upload limit, network timeouts, a 120-second decode response timeout, 120 MP output, and PNG size checks. Request workers are joined during normal application shutdown.
 
-`scripts/raw_image_codec.py` performs strict P6 parsing and dependency-free PNG encoding with the system Python runtime. Corrupt input, unsupported pixel layouts, inconsistent output sizes, and images over 120 MP are rejected. The first version keeps several full-resolution representations in memory at once, including RAW, PPM, PNG, browser image, and canvas buffers. Tiled or streaming decode is future production work.
+The Windows decode path calls LibRaw directly on worker threads. `native/raw/png_encoder.cpp` uses streaming zlib compression and standards-compliant PNG chunks, so no Python conversion helper is needed. The standalone decoder EXE is also packaged for diagnostics and binary-stdin/stdout regression testing.
 
-Windows decoder packaging and a browser WASM decoder are separate, unimplemented projects. Fuji and Sony files must not be added to the support contract until representative samples pass this same pipeline.
+### Shared native RAW decoder
+
+`native/raw/raw_decoder.cpp` contains the shared C++17 LibRaw 0.22.3 adapter. `native/raw/quickpreset_raw_decoder.cpp` provides the CLI used by Mac and Windows diagnostics. It reads RAW bytes from standard input, calls `open_buffer`, `unpack`, `dcraw_process`, and `dcraw_make_mem_image`, and writes full-resolution P6 PPM plus structured metadata. Windows switches stdin and stdout to binary mode to prevent text translation from corrupting pixels.
+
+The decoder uses camera white balance, 8-bit RGB, and sRGB. It does not use half-size decoding or substitute an embedded preview. Corrupt input, unsupported pixel layouts, inconsistent output sizes, and images over 120 MP are rejected.
+
+The Mac build uses `scripts/build_raw_decoder.py`. The Windows build uses `scripts/build_windows_raw_decoder.py`, pinned llvm-mingw, zlib 1.3.1, `LIBRAW_NODLL`, and static runtime linking. Windows objects are built in a separate source tree to avoid mixing them with Mac objects. Build dependencies remain under ignored `build/`.
+
+Browser WASM decoding is a separate, unimplemented project. Fuji and Sony files must not be added to the support contract until representative samples pass this same pipeline.
 
 References:
 
@@ -60,14 +68,14 @@ References:
 
 ## Local data
 
-Photos remain local. Personal presets are stored atomically at `~/Library/Application Support/QuickPreset/personal-presets.json` in the native Mac app. Browser development uses `localStorage` as a fallback. Native data takes precedence when the bridge is available, and updates are written on a serial queue that is drained during application termination.
+Photos remain local. Personal presets are stored atomically at `~/Library/Application Support/QuickPreset/personal-presets.json` on Mac and `%LOCALAPPDATA%\QuickPreset\personal-presets.json` on Windows. Browser development uses `localStorage` as a fallback. Native data takes precedence when the bridge is available.
 
-Test RAW/JPEG pairs stay in the ignored `fixtures/` directory by default. Only small synthetic fixtures needed by automated tests belong in `tests/fixtures/`. Nothing personal should be committed to this public repository without explicit permission.
+Test RAW/JPEG pairs stay in the ignored `fixtures/` directory by default. Only small synthetic fixtures needed by automated tests belong in `tests/fixtures/`. Windows CI downloads public Canon samples at run time and verifies their checksums without committing the photos.
 
 ## Security and privacy
 
 - Use native scoped file access rather than broad filesystem permission.
-- Bind the helper only to loopback and shut it down with the app.
+- Bind helpers only to loopback and shut them down with the app.
 - Restrict decoder requests by origin, input size, execution time, pixel count, and output size.
 - Treat metadata, LUTs, presets, and decoder input as untrusted.
 - Do not overwrite source files.
@@ -77,4 +85,4 @@ Test RAW/JPEG pairs stay in the ignored `fixtures/` directory by default. Only s
 
 ## Production build prerequisites
 
-Tauri requires Rust and the platform prerequisites in the official guide. Windows also needs Microsoft C++ build tools and WebView2. The current unsigned Swift/WebKit prototype is a validation artifact, not the final cross-platform installer architecture.
+Tauri requires Rust and the platform prerequisites in the official guide. The current unsigned Swift/WebKit and C++/WebView2 prototypes are validation artifacts, not the final cross-platform installer architecture. WebView2 Runtime is the only permitted Windows system dependency; a development rebuild also needs Node.js, npm, and Python 3.

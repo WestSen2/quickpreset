@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "test:e2e": "playwright test",
-    "package:preview": "python3 scripts/build_macos_preview.py"
+    "test:native": "python3 scripts/test_native_codecs.py",
+    "package:preview": "python3 scripts/build_macos_preview.py",
+    "package:windows": "python3 scripts/build_windows_preview.py"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.0",

@@ -1,0 +1,35 @@
+name: Windows native runtime
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install frontend dependencies
+        run: npm ci
+      - name: Build native Windows prototype
+        run: python scripts/build_windows_preview.py
+      - name: Test CR2 and CR3 on Windows
+        run: python scripts/test_windows_runtime.py
+      - name: Upload Windows prototype
+        uses: actions/upload-artifact@v4
+        with:
+          name: QuickPreset-Windows-x64-Prototype
+          path: release/QuickPreset-Windows-x64-Prototype.zip
+          if-no-files-found: error

@@ -12,6 +12,9 @@ declare global {
         }
       }
     }
+    quickPresetPlatform?: 'windows'
+    quickPresetSave?: (id: string, filename: string, data: string) => Promise<NativeSaveResult>
+    quickPresetStorage?: (presetsJson: string) => Promise<{ ok: boolean; error?: string }>
     quickPresetNativePresets?: Preset[]
     quickPresetNativeSaveComplete?: (result: NativeSaveResult) => void
   }

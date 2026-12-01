@@ -15,7 +15,7 @@ The reference page describes preset editing through four capabilities. QuickPres
 
 ## Prototype acceptance criteria
 
-- The desktop app opens in its own native Mac window without Terminal.
+- The desktop app opens in its own native Mac or Windows window without Terminal.
 - Multiple standard images can be opened and selected from a filmstrip.
 - Every photo retains its own adjustment state.
 - Sync applies the active photo's settings to every loaded photo.
@@ -27,28 +27,35 @@ The reference page describes preset editing through four capabilities. QuickPres
 - Offline share codes can be copied and imported on another installation.
 - Browser and native image tests verify standard-image editing and exports.
 - The live histogram and five-point RGB tone curve respond to edits and affect full-resolution export. This is not full Adobe per-channel or parametric curve parity.
-- Canon CR2 and CR3 decode through LibRaw in the Mac app and use the existing adjustment and export workflow. Browser and Windows RAW support remain explicitly unimplemented.
+- Canon CR2 and CR3 decode through LibRaw in the desktop apps and use the existing adjustment and export workflow. Browser RAW support remains explicitly unimplemented.
+- Windows CI verifies real CR2/CR3 decoder and loopback API behavior. Physical Windows GUI acceptance still requires a manual run on the user's machine.
 
 ## Verification results
 
-Verified on the Mac prototype:
+Verified locally on macOS:
 
 - Production build and lint passed.
-- All 10 Playwright browser integration tests passed.
-- All six native RAW decoder and loopback API tests passed with the local Canon sample set.
-- Tests found no browser console errors, page errors, or 404 responses.
+- All 10 Playwright browser integration tests passed with no browser console errors, page errors, or 404 responses.
+- All six existing native RAW decoder and loopback API tests passed with the local Canon sample set after the shared decoder refactor.
+- Native PNG tests passed for RGB pixels, dimensions, all chunk CRCs, compression, and inconsistent-dimension rejection.
 - Pointer-drag regression coverage confirmed that slider and curve edits preserve the photo layer instead of flashing against the dark workspace.
 - Histogram and tone-curve checks covered visible preview changes, preset reuse, and changed exported pixels.
 - Standard JPEG export had the original 1200 × 800 dimensions and measurably changed pixels after applying a preset.
 - CUBE import changed both preview and exported pixels.
 - Multi-photo export produced correctly named JPEGs at 1200 × 800, 640 × 480, and 320 × 240 inside the ZIP.
-- Canon EOS M50 CR3 decoded at 6024 × 4020. The packaged app applied exposure and tone-curve edits and exported a coherent full-resolution JPEG whose pixels differed measurably from the unedited decode.
+- Canon EOS M50 CR3 decoded at 6024 × 4020. Earlier packaged-app testing applied exposure and tone-curve edits and exported a coherent full-resolution JPEG whose pixels differed measurably from the unedited decode.
 - Canon EOS 6D CR2 opened in the packaged app at 3670 × 5496 with a correct portrait preview. Two Canon EOS 60D CR2 samples also decoded at their expected landscape and portrait dimensions.
 - No matching in-camera JPEG references were available, so exact camera JPEG parity is not claimed.
-- Native open/save dialogs opened JPEG and WebP samples and exported edited JPEGs, including a 320 × 240 curve-adjusted WebP export.
-- A CUBE file was selected and imported through the native Open panel.
-- A uniquely named personal preset survived a full application restart and was deleted through the UI afterward.
-- The orphaned-helper lifecycle test passed, including loopback port shutdown.
+- Native Mac open/save dialogs, CUBE import, personal-preset restart persistence, and orphaned-helper shutdown were verified in the earlier Mac milestone; the lifecycle test passed again after the Windows changes.
+
+Windows build verification on the macOS host:
+
+- `QuickPreset.exe` and `quickpreset-raw-decoder.exe` cross-compiled as PE32+ x86-64 executables.
+- Imports contain no separate LibRaw, zlib, C++ runtime, or WebView2Loader dependency. The official loader ships beside the app and is loaded at runtime.
+- `release/QuickPreset-Windows-x64-Prototype.zip` passed archive integrity checks and contains all web assets and notices.
+- No physical Windows GUI test has occurred on the user's machine. Cross-compilation is not represented as UI verification.
+
+The GitHub Actions `Windows native runtime` workflow builds on `windows-latest`, downloads public Canon EOS 6D CR2 and EOS M50 CR3 samples with checksum verification, and tests both the CLI and loopback PNG API. Consult the workflow result for the current commit before claiming that runtime gate has passed.
 
 ## Explicitly deferred
 

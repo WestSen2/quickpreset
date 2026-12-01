@@ -280,7 +280,7 @@ test('CR2 and CR3 explain that browser decoding is unavailable', async ({ page }
   const chooser = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: 'Choose a photo' }).click()
   await (await chooser).setFiles(rawInput)
-  await expect(page.getByRole('alert')).toContainText('CR2 and CR3 decoding is currently available in the Mac desktop app')
+  await expect(page.getByRole('alert')).toContainText('CR2 and CR3 decoding is currently available in the Mac and Windows desktop apps')
   await expect(page.getByRole('alert')).toContainText('Browser decoding is not implemented')
   await expect(page.getByRole('heading', { name: 'Start with a photo' })).toBeVisible()
 

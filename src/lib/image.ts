@@ -36,7 +36,7 @@ async function decodeNativeRaw(file: File) {
       body: file,
     })
   } catch {
-    throw new Error('The Mac RAW decoder is unavailable. Restart or rebuild QuickPreset.')
+    throw new Error('The desktop RAW decoder is unavailable. Restart or rebuild QuickPreset.')
   }
   if (!response.ok) {
     const message = (await response.text()).trim()
@@ -57,8 +57,8 @@ export async function loadImageFile(file: File): Promise<LoadedImage> {
   if (file.size > MAX_FILE_SIZE) {
     throw new Error('This image is over 150 MB. Choose a smaller file for the prototype.')
   }
-  if (rawFormat && !window.webkit?.messageHandlers?.quickPresetSave) {
-    throw new Error('CR2 and CR3 decoding is currently available in the Mac desktop app. Browser decoding is not implemented.')
+  if (rawFormat && !window.webkit?.messageHandlers?.quickPresetSave && !window.quickPresetSave) {
+    throw new Error('CR2 and CR3 decoding is currently available in the Mac and Windows desktop apps. Browser decoding is not implemented.')
   }
 
   let source: Blob = file
@@ -273,8 +273,9 @@ export async function renderEditedImage(image: LoadedImage, settings: EditorSett
 }
 
 export async function downloadBlob(blob: Blob, filename: string) {
-  const nativeHandler = window.webkit?.messageHandlers?.quickPresetSave
-  if (nativeHandler) {
+  const macHandler = window.webkit?.messageHandlers?.quickPresetSave
+  const windowsHandler = window.quickPresetSave
+  if (macHandler || windowsHandler) {
     const id = crypto.randomUUID()
     const encoded = await new Promise<string>((resolve, reject) => {
       const reader = new FileReader()
@@ -282,6 +283,12 @@ export async function downloadBlob(blob: Blob, filename: string) {
       reader.onerror = () => reject(new Error('The export could not be prepared for saving.'))
       reader.readAsDataURL(blob)
     })
+
+    if (windowsHandler) {
+      const result = await windowsHandler(id, filename, encoded)
+      if (!result.ok) throw new Error(result.error || 'The file could not be saved.')
+      return
+    }
 
     await new Promise<void>((resolve, reject) => {
       nativeSaves.set(id, { resolve, reject })
@@ -292,7 +299,7 @@ export async function downloadBlob(blob: Blob, filename: string) {
         if (result.ok) pending.resolve()
         else pending.reject(new Error(result.error || 'The file could not be saved.'))
       }
-      nativeHandler.postMessage({ id, filename, data: encoded })
+      macHandler?.postMessage({ id, filename, data: encoded })
     })
     return
   }
