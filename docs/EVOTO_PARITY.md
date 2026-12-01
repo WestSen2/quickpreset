@@ -55,7 +55,14 @@ Windows build verification on the macOS host:
 - `release/QuickPreset-Windows-x64-Prototype.zip` passed archive integrity checks and contains all web assets and notices.
 - No physical Windows GUI test has occurred on the user's machine. Cross-compilation is not represented as UI verification.
 
-The GitHub Actions `Windows native runtime` workflow builds on `windows-latest`, downloads public Canon EOS 6D CR2 and EOS M50 CR3 samples with checksum verification, and tests both the CLI and loopback PNG API. Consult the workflow result for the current commit before claiming that runtime gate has passed.
+Windows runtime verification on `windows-latest`:
+
+- GitHub Actions run [46700030218](https://github.com/WestSen2/quickpreset/actions/runs/46700030218) passed at commit `78e2c8cf605537897d6804960f1ee6d6aae06d72` on Windows Server 2025.
+- The native build and frontend production build completed, both PE32+ x86-64 import checks passed, and the Windows ZIP artifact uploaded successfully.
+- Checksum-verified Canon EOS 6D CR2 and EOS M50 CR3 samples passed direct CLI decoding at 3670 × 5496 and 6024 × 4020, with exact binary PPM payload lengths.
+- The loopback API returned full-resolution PNGs for both samples: 53,492,745 bytes for CR2 and 67,524,216 bytes for CR3, with matching metadata dimensions.
+- RAW availability, bundled HTML, corrupt-input rejection, Origin rejection, traversal protection, and request-size limits passed.
+- This verifies native Windows execution and API behavior, not the interactive WebView2 GUI, native dialogs, restart persistence, or SmartScreen.
 
 ## Explicitly deferred
 

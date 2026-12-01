@@ -4,7 +4,7 @@
 
 The Mac desktop app decodes CR2 and CR3 through a bundled LibRaw 0.22.3 executable. The Windows x64 desktop app links the same decoder into its native C++ process and returns PNG through its loopback API. Both paths use the actual full-resolution RAW data, camera white balance, 8-bit RGB, and sRGB. They do not use half-size decoding or substitute an embedded JPEG preview. The decoded pixels feed the existing presets, adjustments, histogram, tone curve, and full-resolution JPEG export.
 
-Browser RAW decoding is not implemented. Original RAW files are never modified. Windows runtime verification is defined in `scripts/test_windows_runtime.py` and runs on `windows-latest`; physical Windows WebView2 GUI verification is a separate manual requirement.
+Browser RAW decoding is not implemented. Original RAW files are never modified. Windows CLI and loopback API verification passed in GitHub Actions run [46700030218](https://github.com/WestSen2/quickpreset/actions/runs/46700030218) on `windows-latest`, using real EOS 6D CR2 and EOS M50 CR3 samples. Physical Windows WebView2 GUI verification is a separate manual requirement.
 
 Build and test the Mac decoder with:
 

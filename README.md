@@ -75,7 +75,7 @@ Quit either app normally to stop its loopback-only local helper.
 ## Current limitations
 
 - CR2/CR3 decoding requires a desktop app. Browser RAW decoding is not implemented.
-- Canon EOS M50 CR3 and Canon EOS 6D/60D CR2 samples are tested on macOS. The Windows CI workflow tests public EOS M50 CR3 and EOS 6D CR2 samples through the Windows CLI and loopback API. Other cameras, firmware versions, CRAW, Dual Pixel RAW, and compression modes need individual verification. Fuji RAF and Sony ARW support is not claimed without samples.
+- Canon EOS M50 CR3 and Canon EOS 6D/60D CR2 samples are tested on macOS. Windows CI run [46700030218](https://github.com/WestSen2/quickpreset/actions/runs/46700030218) passed real EOS M50 CR3 and EOS 6D CR2 decoding through the Windows CLI and loopback API. Other cameras, firmware versions, CRAW, Dual Pixel RAW, and compression modes need individual verification. Fuji RAF and Sony ARW support is not claimed without samples.
 - Cross-compilation and API tests do not prove physical Windows GUI behavior. Native WebView2 interaction, file dialogs, preset restart persistence, and SmartScreen still need a manual check on the user's Windows machine.
 - Decoding uses camera white balance and sRGB. It does not promise exact in-camera JPEG color, tone, lens correction, noise reduction, or picture-style parity.
 - RAW decoding is memory-intensive because source RAW, decoded pixels, PNG, browser image, and canvas buffers can coexist. The 150 MB input and 120 MP decoder limits are safeguards, not a substitute for tiled memory management.
