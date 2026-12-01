@@ -77,7 +77,7 @@ def main():
     tools, libraw_source, zlib_source, zlib_library, libraw_library = build_decoder()
     webview_source, webview_header = prepare_webview()
     webview2_header, webview2_loader, webview2_license = prepare_webview2()
-    subprocess.run(["npm", "run", "build"], cwd=ROOT, check=True)
+    subprocess.run([shutil.which("npm") or "npm", "run", "build"], cwd=ROOT, check=True)
     suffix = ".exe" if os.name == "nt" else ""
     compiler = tools / "bin" / f"x86_64-w64-mingw32-clang++{suffix}"
     executable = WINDOWS / "bin" / "QuickPreset.exe"
